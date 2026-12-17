@@ -214,8 +214,8 @@ export function analyzeHtml(html, cssTexts = [], meta = {}) {
   return { metrics, issues, text }
 }
 
-/** 抓取页面与样式表并分析 */
-export async function auditPage(url) {
+/** 抓取页面 HTML 与外部样式表原文（整改与复测共用） */
+export async function fetchPageWithCss(url) {
   const page = await fetchPublicPage(url)
   const base = page.finalUrl || page.target.href
   const links = [...page.html.matchAll(/<link\b[^>]*rel=["']?stylesheet[^>]*>/gi)].map((m) => attr(m[0], 'href')).filter(Boolean).slice(0, MAX_STYLESHEETS)
@@ -227,6 +227,12 @@ export async function auditPage(url) {
       if (response.ok) cssTexts.push((await response.text()).slice(0, MAX_CSS_BYTES))
     } catch { /* 单个样式表失败不影响整体测量 */ }
   }))
+  return { page, base, links, cssTexts }
+}
+
+/** 抓取页面与样式表并分析 */
+export async function auditPage(url) {
+  const { page, base, links, cssTexts } = await fetchPageWithCss(url)
   const result = analyzeHtml(page.html, cssTexts, { url: base })
   return {
     url: base,
