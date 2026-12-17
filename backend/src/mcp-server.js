@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * ProjectLens MCP Server（stdio 传输，JSON-RPC 2.0，协议版本 2025-06-18）。
+ * AgeLens MCP Server（stdio 传输，JSON-RPC 2.0，协议版本 2025-06-18）。
  *
- * 把 ProjectLens 的评审能力以 Model Context Protocol 暴露给 Claude Desktop、Cursor、
- * Claude Code 等任意 MCP 客户端：开发者在 IDE 中即可让 AI 按竞赛标准评审当前项目。
+ * 把 AgeLens 的评审能力以 Model Context Protocol 暴露给 Claude Desktop、Cursor、
+ * Claude Code 等任意 MCP 客户端：开发者在 IDE 中即可让 AI 按适老化标准评审正在开发的页面。
  *
  * 用法：node backend/src/mcp-server.js
  * 客户端配置示例见 README「MCP 集成」一节。
@@ -70,7 +70,7 @@ async function projectFromArgs(args) {
 const tools = [
   {
     name: 'review_project',
-    description: '按“AI技术深度/创新性/前端工程/实用性/用户体验/社会价值”六维评分标准评审一个项目，返回带原文证据与引用核验结果的评审报告。',
+    description: '按“可感知/可操作/可理解/辅助技术兼容/无诱导与广告/安全与隐私”六维适老化标准评审一个网站或页面，返回带规范依据与引用核验结果的评审报告。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -104,7 +104,7 @@ async function callTool(name, args) {
   const provider = await getAiProvider(process.env.MCP_PROVIDER || 'deepseek').catch(() => ({ configured: false }))
   switch (name) {
     case 'review_project': {
-      if (!provider.configured) throw new Error('ProjectLens 尚未配置模型，请先在管理后台配置 API。')
+      if (!provider.configured) throw new Error('AgeLens 尚未配置模型，请先在管理后台配置 API。')
       const review = await runReviewAgent(await projectFromArgs(args), provider, (event) => event.type === 'tool_call' && log('tool', event.name))
       return [{ type: 'text', text: formatReview(review) }]
     }
@@ -128,7 +128,7 @@ async function handle(message) {
   switch (method) {
     case 'initialize':
       track((current) => ({ ...current, connectedAt: new Date().toISOString(), lastSeen: new Date().toISOString(), client: params.clientInfo ? `${params.clientInfo.name || ''} ${params.clientInfo.version || ''}`.trim() : '未知客户端', sessions: (current.sessions || 0) + 1 }))
-      return { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'projectlens', title: 'ProjectLens 项目评审', version: '1.0.0' } }
+      return { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'projectlens', title: 'AgeLens 适老化评审', version: '1.0.0' } }
     case 'ping':
       return {}
     case 'tools/list':
@@ -160,4 +160,4 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
     if (message.id !== undefined) send({ jsonrpc: '2.0', id: message.id, error: { code: error.code || -32603, message: error.message } })
   }
 })
-log('ProjectLens MCP server ready (stdio)')
+log('AgeLens MCP server ready (stdio)')

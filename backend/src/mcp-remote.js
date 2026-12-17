@@ -15,6 +15,7 @@ import { getAiProvider } from './ai-config.js'
 import { runReviewAgent } from './ai/agent.js'
 import { buildIndex } from './ai/rag.js'
 import { runTool } from './ai/tools.js'
+import { summarizeAudit } from './ai/page-audit.js'
 import { readStore, recordIntegration, updateStore } from './store.js'
 
 export const PROTOCOL_VERSION = '2025-06-18'
@@ -47,17 +48,18 @@ export function formatReview(review) {
 export const remoteTools = [
   {
     name: 'list_projects',
-    description: '列出当前 ProjectLens 账号下的项目及最近一次评审分数。',
+    description: '列出当前 AgeLens 账号下的被测项目（网站/App）及最近一次适老化评审分数。',
     inputSchema: { type: 'object', properties: {} },
   },
   {
     name: 'review_project',
-    description: '按“AI技术深度/创新性/前端工程/实用性/用户体验/社会价值”六维标准评审项目，返回带原文证据与引用核验结果的报告。可传 project_id 评审账号中已保存的项目，或直接传入材料文本。计入账户用量。',
+    description: '按“可感知/可操作/可理解/辅助技术兼容/无诱导与广告/安全与隐私”六维适老化标准评审网站或页面，返回带规范依据、页面实测证据与引用核验结果的报告。可传 project_id 评审已保存项目，或直接传入被测页面 url / 说明文本。计入账户用量。',
     inputSchema: {
       type: 'object',
       properties: {
         project_id: { type: 'string', description: '账号中已保存项目的 ID（可先调用 list_projects 获取）' },
-        text: { type: 'string', description: '或直接提供项目材料文本（README、设计文档等）' },
+        url: { type: 'string', description: '或直接提供被测页面地址 http(s)://…' },
+        text: { type: 'string', description: '或提供页面说明/材料文本' },
         name: { type: 'string', description: '项目名称（使用 text 时可选）' },
       },
     },
@@ -66,6 +68,11 @@ export const remoteTools = [
     name: 'search_project',
     description: '对项目材料做 BM25 + 向量混合检索，返回最相关的原文片段。',
     inputSchema: { type: 'object', properties: { query: { type: 'string' }, project_id: { type: 'string' }, text: { type: 'string' } }, required: ['query'] },
+  },
+  {
+    name: 'measure_page',
+    description: '实测一个网页的适老化客观指标（字号、对比度、禁止缩放、替代文本、输入框标签、语义结构、适老化入口、诱导词与弹窗、默认勾选、HTTPS），不消耗模型用量。适合开发者边改边测。',
+    inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
   },
   {
     name: 'inspect_github_repo',
@@ -113,11 +120,13 @@ async function projectFromArgs(user, args) {
       material: project.material || project.description || '',
       materialFiles: Array.isArray(project.materialFiles) ? project.materialFiles : [],
       workspaceState: project.workspaceState,
+      targetUrl: project.targetUrl,
     }
   }
   const text = String(args.text || '').slice(0, 400000)
-  if (!text.trim()) throw rpcError(-32602, '请提供 project_id 或项目材料 text。')
-  return { name: String(args.name || 'MCP 项目'), category: 'AI项目', description: '', material: text, materialFiles: [] }
+  const url = String(args.url || '').trim()
+  if (!text.trim() && !url) throw rpcError(-32602, '请提供 project_id、被测页面 url 或说明文本 text。')
+  return { name: String(args.name || url || 'MCP 被测页面'), category: '网站', description: url ? `被测页面：${url}` : '', material: text, materialFiles: [] }
 }
 
 async function callTool(user, name, args, consumeUsage) {
@@ -126,7 +135,7 @@ async function callTool(user, name, args, consumeUsage) {
     case 'list_projects': {
       const data = await readStore()
       const list = data.projects.filter((item) => item.userId === user.id)
-      if (!list.length) return '当前账号还没有项目，可在 ProjectLens 网页端创建，或直接用 review_project 传入材料文本。'
+      if (!list.length) return '当前账号还没有项目，可在 AgeLens 网页端创建，或直接用 review_project 传入材料文本。'
       return list.map((item) => `- ${item.name}（project_id: ${item.id}）· ${item.category || '未分类'} · ${item.review ? `最近评审 ${item.review.total} 分（${item.review.label || ''}）` : '尚未评审'}`).join('\n')
     }
     case 'review_project': {
@@ -143,6 +152,10 @@ async function callTool(user, name, args, consumeUsage) {
       const hits = await index.search(String(args.query || ''), { topK: 6 })
       return hits.map((hit) => `[${hit.id}] ${hit.source}${hit.heading ? ` · ${hit.heading}` : ''}（score ${hit.score}）\n${hit.text}`).join('\n\n---\n\n') || '没有命中'
     }
+    case 'measure_page': {
+      const audit = await runTool('measure_page', args, {})
+      return `${summarizeAudit(audit)}\n\n原始指标：\n${JSON.stringify(audit.metrics, null, 2)}`
+    }
     case 'inspect_github_repo':
     case 'check_demo_site':
       return JSON.stringify(await runTool(name, args, {}), null, 2)
@@ -158,7 +171,7 @@ async function handle(user, message, req, consumeUsage) {
     case 'initialize': {
       const client = params.clientInfo ? `${params.clientInfo.name || ''} ${params.clientInfo.version || ''}`.trim() : '未知客户端'
       track((current) => ({ ...current, connectedAt: new Date().toISOString(), lastSeen: new Date().toISOString(), client, transport: 'http', sessions: (current.sessions || 0) + 1 }))
-      return { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'projectlens', title: 'ProjectLens 项目评审', version: '1.0.0' }, instructions: '先调用 list_projects 查看账号中的项目，再用 review_project 评审。' }
+      return { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'projectlens', title: 'AgeLens 适老化评审', version: '1.0.0' }, instructions: '先调用 list_projects 查看账号中的项目，再用 review_project 评审。' }
     }
     case 'ping':
       return {}
@@ -184,7 +197,7 @@ export function mountRemoteMcp(app, { consumeUsage }) {
   app.delete('/mcp', (_req, res) => res.status(204).end())
   app.post('/mcp', async (req, res) => {
     const user = await authenticate(req)
-    if (!user) return res.status(401).set('WWW-Authenticate', 'Bearer').json({ jsonrpc: '2.0', id: null, error: { code: -32001, message: '缺少或无效的 MCP 访问密钥，请在 ProjectLens「接口协议 → MCP 开放集成」中生成。' } })
+    if (!user) return res.status(401).set('WWW-Authenticate', 'Bearer').json({ jsonrpc: '2.0', id: null, error: { code: -32001, message: '缺少或无效的 MCP 访问密钥，请在 AgeLens「接口协议 → MCP 开放集成」中生成。' } })
     if (user.status === 'suspended') return res.status(403).json({ jsonrpc: '2.0', id: null, error: { code: -32001, message: '账号已被暂停。' } })
     const batch = Array.isArray(req.body) ? req.body : [req.body]
     const replies = []

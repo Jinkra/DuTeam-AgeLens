@@ -8,6 +8,7 @@ import { chatWithProject, hasMaterialContent, mergeStoredProject } from './assis
 import { fetchProviderModels, getAiProvider, getAiProviders, publicProvider, saveAiProvider, testProvider } from './ai-config.js'
 import { createReview } from './review.js'
 import { analyzeDefenseAnswer } from './defense.js'
+import { elderPersonas, simulateElder } from './elder.js'
 import { readIntegration, readStore, updateStore } from './store.js'
 import { mountRemoteMcp, revokeUserKey, rotateUserKey } from './mcp-remote.js'
 
@@ -217,7 +218,7 @@ app.post('/api/assistant/chat', requireAuth, async (req, res) => {
     res.json({ ...answer, usage: consumed.usage })
   } catch (error) {
     console.error(error)
-    res.status(502).json({ message: 'AI项目助手暂时无法回答，请稍后重试。' })
+    res.status(502).json({ message: '适老化助手暂时无法回答，请稍后重试。' })
   }
 })
 
@@ -229,9 +230,10 @@ app.post('/api/reviews/analyze', requireAuth, async (req, res) => {
   try {
     const review = await createReview({
       name: project.name.trim(),
-      category: project.category || 'AI项目',
+      category: project.category || '网站',
       description: project.description || '',
       material: project.material || '',
+      targetUrl: cleanUrl(project.targetUrl),
       materialFiles: Array.isArray(project.materialFiles) ? project.materialFiles : [],
       unreadableFiles: Array.isArray(project.unreadableFiles) ? project.unreadableFiles : [],
     }, provider)
@@ -298,9 +300,10 @@ app.post('/api/reviews/agent', requireAuth, async (req, res) => {
   try {
     await createReview({
       name: project.name.trim(),
-      category: project.category || 'AI项目',
+      category: project.category || '网站',
       description: String(project.description || ''),
       material: String(project.material || ''),
+      targetUrl: cleanUrl(project.targetUrl),
       materialFiles: (Array.isArray(project.materialFiles) ? project.materialFiles : []).slice(0, 40).map((file) => ({ name: String(file?.name || '未命名文件'), content: String(file?.content || '').slice(0, 60000) })),
     }, provider, (event) => stream.send(event), { images: sanitizeImages(project.images) })
   } catch (error) {
@@ -328,7 +331,7 @@ app.post('/api/assistant/stream', requireAuth, async (req, res) => {
     stream.send({ type: 'final', answer: { ...answer, usage: consumed.usage } })
   } catch (error) {
     console.error(error)
-    stream.send({ type: 'error', message: 'AI项目助手暂时无法回答，请稍后重试。' })
+    stream.send({ type: 'error', message: '适老化助手暂时无法回答，请稍后重试。' })
   } finally {
     stream.send({ type: 'done' })
     stream.close()
@@ -362,7 +365,33 @@ app.post('/api/projects/:id/defense/analyze', requireAuth, async (req, res) => {
     res.json({ ...analysis, usage: consumed.usage })
   } catch (error) {
     console.error(error)
-    res.status(502).json({ message: `AI答辩分析失败：${error.message}` })
+    res.status(502).json({ message: `回答分析失败：${error.message}` })
+  }
+})
+
+// 长者模拟走查：AI 代入老年用户画像，在被测页面上完成任务并说出卡点
+app.get('/api/elder/personas', (_req, res) => res.json(elderPersonas))
+
+app.post('/api/projects/:id/elder-sim', requireAuth, async (req, res) => {
+  const data = await readStore()
+  const project = data.projects.find((item) => item.id === req.params.id && item.userId === req.user.sub)
+  if (!project) return res.status(404).json({ message: '没有找到该项目。' })
+  const provider = await getAiProvider(req.body.providerId || 'deepseek')
+  if (!provider.configured) return res.status(503).json({ message: `暂未开放${provider.label}，请联系管理员完成模型配置。` })
+  const consumed = await consumeUsage(req.user.sub, 2)
+  if (consumed.error) return res.status(consumed.status).json({ message: consumed.error, usage: consumed.usage })
+  try {
+    const result = await simulateElder({
+      project: { name: project.name, description: project.description, material: project.material, targetUrl: cleanUrl(req.body.targetUrl) || project.targetUrl },
+      personaId: String(req.body.persona || ''),
+      task: req.body.task,
+      images: sanitizeImages(req.body.images),
+      provider,
+    })
+    res.json({ ...result, usage: consumed.usage })
+  } catch (error) {
+    console.error(error)
+    res.status(502).json({ message: `长者模拟失败：${error.message}` })
   }
 })
 
@@ -480,13 +509,16 @@ app.get('/api/projects', requireAuth, async (req, res) => {
   res.json(data.projects.filter((project) => project.userId === req.user.sub).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
 })
 
+/** 被测页面地址：只接受 http(s)，其余置空 */
+const cleanUrl = (value) => { try { const url = new URL(String(value || '').trim()); return ['http:', 'https:'].includes(url.protocol) ? url.href : '' } catch { return '' } }
+
 app.post('/api/projects', requireAuth, async (req, res) => {
-  const { name, category, description, material, status, clientId, workspaceState } = req.body
+  const { name, category, description, material, status, clientId, workspaceState, targetUrl } = req.body
   if (!name?.trim() || !description?.trim()) return res.status(400).json({ message: '项目名称和简介不能为空。' })
   const project = await updateStore((data) => {
     const now = new Date().toISOString()
     const reusableClientId = typeof clientId === 'string' && /^project-[a-zA-Z0-9-]{6,80}$/.test(clientId) && !data.projects.some((entry) => entry.id === clientId)
-    const item = { id: reusableClientId ? clientId : crypto.randomUUID(), userId: req.user.sub, name: name.trim(), category: category || 'AI Web应用', description: description.trim(), material: material?.trim() || '', status: status || '草稿', workspaceState: workspaceState && typeof workspaceState === 'object' ? workspaceState : {}, review: null, createdAt: now, updatedAt: now, lastOpenedAt: now }
+    const item = { id: reusableClientId ? clientId : crypto.randomUUID(), userId: req.user.sub, name: name.trim(), category: category || '政务服务', description: description.trim(), material: material?.trim() || '', targetUrl: cleanUrl(targetUrl), status: status || '草稿', workspaceState: workspaceState && typeof workspaceState === 'object' ? workspaceState : {}, review: null, createdAt: now, updatedAt: now, lastOpenedAt: now }
     data.projects.push(item)
     return item
   })
@@ -494,7 +526,7 @@ app.post('/api/projects', requireAuth, async (req, res) => {
 })
 
 app.put('/api/projects/:id', requireAuth, async (req, res) => {
-  const { name, category, description, material, status, lastOpenedAt, workspaceState } = req.body
+  const { name, category, description, material, status, lastOpenedAt, workspaceState, targetUrl } = req.body
   const project = await updateStore((data) => {
     const item = data.projects.find((entry) => entry.id === req.params.id && entry.userId === req.user.sub)
     if (!item) return null
@@ -505,6 +537,7 @@ app.put('/api/projects/:id', requireAuth, async (req, res) => {
     if (description !== undefined) item.description = description.trim()
     if (category !== undefined) item.category = category
     if (material !== undefined) item.material = material?.trim() || ''
+    if (targetUrl !== undefined) item.targetUrl = cleanUrl(targetUrl)
     if (status !== undefined) item.status = status
     if (lastOpenedAt !== undefined) item.lastOpenedAt = lastOpenedAt
     if (workspaceState !== undefined && workspaceState && typeof workspaceState === 'object') item.workspaceState = { ...(item.workspaceState || {}), ...workspaceState }
@@ -578,4 +611,4 @@ app.use((error, _req, res, _next) => {
 
 await ensureDefaultAdmin()
 await ensureJudgeAccount()
-app.listen(port, () => console.log(`ProjectLens API running at http://localhost:${port}`))
+app.listen(port, () => console.log(`AgeLens API running at http://localhost:${port}`))
