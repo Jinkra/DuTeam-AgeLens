@@ -85,3 +85,29 @@ test('评审 Agent：先实测被测页面，实测报告与规范要点进入�
     assert.equal(result.dimensions.length, 6)
   } finally { globalThis.fetch = realFetch; site.close(); model.close() }
 })
+
+test('一键整改：改写页面后用同一引擎复测，分数提升且问题确实消失', async () => {
+  const { remediatePage, previewHtml } = await import('../src/ai/remediate.js')
+  const result = remediatePage({ html: badPage, cssTexts: ['.link{color:#bbbbbb;background:#ffffff;font-size:10px}'], url: 'https://example.com/' }, { pluginSrc: 'https://agelens.test/api/plugin/care.js' })
+  assert.ok(result.after.total > result.before.total + 15, `${result.before.total} → ${result.after.total}`)
+  assert.equal(result.after.metrics.zoomDisabled, false)
+  assert.equal(result.after.metrics.forms.precheckedBoxes, 0)
+  assert.equal(result.after.metrics.lang, 'zh-CN')
+  assert.equal(result.after.metrics.careModeEntry, '关怀模式')
+  assert.equal(result.after.metrics.contrast.lowContrast, 0)
+  assert.ok(result.after.metrics.fonts.minPx >= 14)
+  assert.ok(result.fixes.some((fix) => fix.type === 'contrast' && /:1 → /.test(fix.detail)))
+  // 诱导词需要人工处理，不能被“修掉”
+  assert.ok(result.manual.some((issue) => /诱导/.test(issue.message)))
+  const preview = previewHtml(result.patchedHtml + '<script>alert(1)</script>', 'https://example.com/', { keepScriptSrc: 'agelens.test' })
+  assert.ok(!preview.includes('alert(1)'))
+  assert.ok(preview.includes('agelens.test/api/plugin/care.js'))
+  assert.ok(preview.includes('<base href="https://example.com/">'))
+})
+
+test('适老化插件脚本语法正确，可被任意页面引入', async () => {
+  const { carePluginSource } = await import('../src/care-plugin.js')
+  assert.doesNotThrow(() => new Function(carePluginSource))
+  assert.match(carePluginSource, /关怀模式/)
+  assert.match(carePluginSource, /attachShadow/)
+})
