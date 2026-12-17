@@ -8,7 +8,7 @@ test('汇总输出被截断时自动以紧凑格式重试', async () => {
   const maxTokens = []
   const review = {
     total: 70, summary: '项目具备 Agent 能力。',
-    dimensions: ['aiDepth', 'innovation', 'engineering', 'practicality', 'experience', 'value'].map((key) => ({ key, score: 70 })),
+    dimensions: ['perceivable', 'operable', 'understandable', 'assistive', 'noInducement', 'safety'].map((key) => ({ key, score: 70 })),
     findings: [], evidence: [], nextSteps: ['补充评测'],
   }
   const server = http.createServer((req, res) => {
@@ -121,7 +121,7 @@ test('评审 Agent 会读取项目工作流节点上保存的材料', async () =
       seenMaterial += JSON.stringify(request.messages)
       if (!request.stream) return res.end(JSON.stringify({ choices: [{ message: { content: '{"steps":[]}' }, finish_reason: 'stop' }] }))
       res.writeHead(200, { 'Content-Type': 'text/event-stream' })
-      const review = { total: 80, summary: 's', dimensions: ['aiDepth', 'innovation', 'engineering', 'practicality', 'experience', 'value'].map((key) => ({ key, score: 80 })), findings: [], evidence: [], nextSteps: [] }
+      const review = { total: 80, summary: 's', dimensions: ['perceivable', 'operable', 'understandable', 'assistive', 'noInducement', 'safety'].map((key) => ({ key, score: 80 })), findings: [], evidence: [], nextSteps: [] }
       res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: request.tools ? '完成' : JSON.stringify(review) }, finish_reason: 'stop' }] })}\n\n`)
       res.end('data: [DONE]\n\n')
     })
@@ -137,7 +137,8 @@ test('评审 Agent 会读取项目工作流节点上保存的材料', async () =
   try {
     const bare = await chunks({ name: 'T', description: '简介' })
     const withNode = await chunks({ name: 'T', description: '简介', workspaceState: { workflow: { nodes: [{ data: { config: { files: [{ name: 'README.md', content: readme }] } } }] } } })
-    assert.equal(bare, 1)
+    // 内置适老化规范要点也会进入知识库，只比较增量
+    assert.ok(bare >= 1)
     assert.ok(withNode > bare + 3, `节点材料应被切块索引（${withNode}）`)
   } finally { server.close() }
 })
@@ -247,16 +248,16 @@ test('空回复（无正文无工具调用）自动重试一次', async () => {
 test('记录维度评分：中文名/大小写自动映射，非法维度报错且不计入进度', async () => {
   const { runTool, summarizeToolResult } = await import('../src/ai/tools.js')
   const context = { scores: {} }
-  const a = await runTool('record_dimension_score', { dimension: '实用性', score: 85, rationale: 'x' }, context)
-  assert.equal(a.recorded, 'practicality')
-  assert.match(summarizeToolResult('record_dimension_score', a), /已记录 实用性（1\/6）/)
-  const b = await runTool('record_dimension_score', { dimension: 'AIDEPTH', score: '90', rationale: 'x' }, context)
-  assert.equal(b.recorded, 'aiDepth')
-  await runTool('record_dimension_score', { dimension: 'aiDepth', score: 88, rationale: 'y' }, context)
+  const a = await runTool('record_dimension_score', { dimension: '辅助技术兼容', score: 85, rationale: 'x' }, context)
+  assert.equal(a.recorded, 'assistive')
+  assert.match(summarizeToolResult('record_dimension_score', a), /已记录 辅助技术兼容（1\/6）/)
+  const b = await runTool('record_dimension_score', { dimension: 'PERCEIVABLE', score: '90', rationale: 'x' }, context)
+  assert.equal(b.recorded, 'perceivable')
+  await runTool('record_dimension_score', { dimension: 'perceivable', score: 88, rationale: 'y' }, context)
   const c = await runTool('record_dimension_score', { score: 70, rationale: 'x' }, context).catch((e) => ({ error: e.message }))
   assert.ok(c.error, '缺维度应报错')
   assert.doesNotMatch(summarizeToolResult('record_dimension_score', c), /undefined/)
-  assert.deepEqual(Object.keys(context.scores).sort(), ['aiDepth', 'practicality'])
+  assert.deepEqual(Object.keys(context.scores).sort(), ['assistive', 'perceivable'])
 })
 
 test('助手：未携带材料时用已保存项目补齐材料与最近评审，携带材料时不覆盖', async () => {

@@ -34,7 +34,7 @@ test('混合检索能召回对应维度片段', async () => {
   const index = await buildIndex([{ name: 'README.md', content: material }], {})
   const hits = await index.search('商业模式 订阅', { topK: 2 })
   assert.equal(hits[0].heading, '商业模式')
-  const aiHits = await index.search('检索', { dimension: 'aiDepth' })
+  const aiHits = await index.search('检索', { dimension: 'perceivable' })
   assert.equal(aiHits[0].heading, 'AI 技术')
 })
 
@@ -48,14 +48,14 @@ test('护栏：识别编造引用并按权重重算总分', async () => {
   const index = await buildIndex([{ name: 'README.md', content: material }], {})
   const review = verifyReview({
     total: 99,
-    dimensions: [{ key: 'aiDepth', score: 80 }, { key: 'innovation', score: 120 }],
+    dimensions: [{ key: 'perceivable', score: 80 }, { key: 'operable', score: 120 }],
     evidence: [
-      { dimension: 'aiDepth', chunkId: 'C2', quote: '通过 Function Calling 调用检索工具' },
-      { dimension: 'value', quote: '已获得一百万付费用户并完成融资' },
+      { dimension: 'perceivable', chunkId: 'C2', quote: '通过 Function Calling 调用检索工具' },
+      { dimension: 'safety', quote: '已获得一百万付费用户并完成融资' },
     ],
   }, index)
-  assert.equal(review.dimensions.find((d) => d.key === 'innovation').score, 100)
-  assert.equal(review.total, Math.round((80 * 35 + 100 * 25) / 100))
+  assert.equal(review.dimensions.find((d) => d.key === 'operable').score, 100)
+  assert.equal(review.total, Math.round((80 * 25 + 100 * 20) / 100))
   assert.equal(review.evidence[0].verified, true)
   assert.equal(review.evidence[1].verified, false)
   assert.equal(review.guard.hallucinationRate, 0.5)
@@ -83,16 +83,16 @@ function mockServer() {
           return sse([
             { content: '先检索AI技术证据。' },
             { tool_calls: [{ index: 0, id: 'call_1', function: { name: 'search_materials', arguments: '{"query":"RAG' } }] },
-            { tool_calls: [{ index: 0, function: { arguments: '","dimension":"aiDepth"}' } }] },
+            { tool_calls: [{ index: 0, function: { arguments: '","dimension":"perceivable"}' } }] },
           ])
         }
         return sse([{ content: '证据收集完成' }])
       }
       const review = {
         total: 70, summary: '项目具备 Agent 与 RAG 能力。',
-        dimensions: [{ key: 'aiDepth', score: 82, rationale: '有工具调用与混合检索' }, { key: 'innovation', score: 75 }, { key: 'engineering', score: 70 }, { key: 'practicality', score: 72 }, { key: 'experience', score: 68 }, { key: 'value', score: 66 }],
+        dimensions: [{ key: 'perceivable', score: 82, rationale: '有工具调用与混合检索' }, { key: 'operable', score: 75 }, { key: 'understandable', score: 70 }, { key: 'assistive', score: 72 }, { key: 'noInducement', score: 68 }, { key: 'safety', score: 66 }],
         findings: [{ level: 'medium', title: '缺少量化评测', evidence: '材料未给出指标', action: '补充对比实验' }],
-        evidence: [{ dimension: 'aiDepth', chunkId: 'C2', quote: '实现 BM25 与向量混合检索的 RAG', source: 'README.md' }],
+        evidence: [{ dimension: 'perceivable', chunkId: 'C2', quote: '实现 BM25 与向量混合检索的 RAG', source: 'README.md' }],
         nextSteps: ['补充评测数据'],
       }
       sse([{ content: JSON.stringify(review).slice(0, 20) }, { content: JSON.stringify(review).slice(20) }])
@@ -110,7 +110,7 @@ test('端到端：Agent 规划 → 工具调用 → 流式汇总 → 护栏校�
     assert.equal(review.agent.mode, 'agent')
     assert.equal(review.agent.toolCalls[0].tool, 'search_materials')
     assert.equal(review.guard.evidenceVerified, 1)
-    assert.equal(review.total, Math.round((82 * 35 + 75 * 25 + 70 * 10 + 72 * 10 + 68 * 10 + 66 * 10) / 100))
+    assert.equal(review.total, Math.round((82 * 25 + 75 * 20 + 70 * 20 + 72 * 15 + 68 * 10 + 66 * 10) / 100))
     const types = new Set(events.map((event) => event.type))
     for (const type of ['stage', 'plan', 'tool_call', 'tool_result', 'thought', 'draft', 'review']) assert.ok(types.has(type), `缺少事件 ${type}`)
   } finally {
