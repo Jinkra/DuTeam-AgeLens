@@ -4,7 +4,7 @@
  * 保留 console-shell / console-main / console-header 类名，兼容各页面既有的全屏布局样式。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Blocks, Bot, Check, ChevronsUpDown, Crown, FolderKanban, Home, LayoutGrid, LogOut, MessageCircleMore, PanelLeftClose, PanelLeftOpen, Plug, Plus, Search, Sparkles, Code2, TrendingUp, Workflow } from 'lucide-vue-next'
+import { Blocks, Bot, Check, ChevronsUpDown, Crown, FolderKanban, Home, LayoutGrid, LogOut, MessageCircleMore, PanelLeftClose, PanelLeftOpen, Plug, Plus, Search, Sparkles, Code2, TrendingUp, Workflow, Wrench, Accessibility } from 'lucide-vue-next'
 import { api } from '../api'
 import { getActiveWorkspace, loadAccountProjects, setActiveWorkspace } from '../projectStorage'
 import SiteFooter from './SiteFooter.vue'
@@ -31,13 +31,15 @@ const toolNav = [
   { key: 'review', label: '适老化评审', icon: Blocks, target: { page: 'review', selectProject: true }, match: ['review', 'review-projects'] },
   { key: 'analysis', label: '迭代分析', icon: TrendingUp, target: { page: 'analysis', selectProject: true } },
   { key: 'coach', label: '长者模拟走查', icon: Bot, target: { page: 'coach', selectProject: true } },
+  { key: 'remediate', label: '一键整改', icon: Wrench, target: { page: 'remediate', selectProject: true } },
+  { key: 'plugin', label: '适老化插件', icon: Accessibility, target: 'plugin' },
 ]
 const protocolNav = [
   { key: 'mcp', label: 'MCP 开放集成', icon: Plug, target: 'mcp' },
   { key: 'api', label: 'API 开放接口', icon: Code2, target: 'api' },
 ]
 const planMeta = computed(() => ({ free: { label: 'Free', text: '升级获得更多 Agent 用量' }, pro: { label: 'Pro', text: '专业版 · 高频评审' }, team: { label: 'Team', text: '团队版 · 无忧协作' } }[currentPlan.value] || { label: 'Free', text: '' }))
-const projectTool = computed(() => ['review', 'analysis', 'coach', 'assistant'].includes(props.active))
+const projectTool = computed(() => ['review', 'analysis', 'coach', 'remediate', 'assistant'].includes(props.active))
 const initials = computed(() => String(props.user?.name || 'U').slice(0, 1).toUpperCase())
 
 function readCollapsed() {
@@ -60,7 +62,7 @@ function chooseProject(project) {
   activeProject.value = project
   switcherOpen.value = false
   window.dispatchEvent(new CustomEvent('projectlens:active-project-changed', { detail: project }))
-  if (!['workflow', 'review', 'analysis', 'coach', 'assistant'].includes(props.active)) emit('navigate', 'workflow')
+  if (!['workflow', 'review', 'analysis', 'coach', 'remediate', 'assistant'].includes(props.active)) emit('navigate', 'workflow')
 }
 function openPalette() {
   window.dispatchEvent(new CustomEvent('projectlens:open-palette'))

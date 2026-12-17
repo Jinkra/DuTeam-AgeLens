@@ -11,7 +11,7 @@ const editing = ref(null)
 const saving = ref(false)
 const recentProjects = computed(() => [...projects.value].sort((a, b) => new Date(b.lastOpenedAt || b.updatedAt) - new Date(a.lastOpenedAt || a.updatedAt)))
 function persist() { saveAccountProjects('workspace', props.user, projects.value) }
-const toolNames = { workflow: '工作流', review: '适老化评审', analysis: '迭代分析', coach: '长者模拟走查', assistant: 'Duts适老化助手' }
+const toolNames = { workflow: '工作流', review: '适老化评审', analysis: '迭代分析', coach: '长者模拟走查', remediate: '一键整改', assistant: 'Duts适老化助手' }
 async function openProject(project) {
   try {
     const updated = await api(`/projects/${project.id}`, { method: 'PUT', body: JSON.stringify({ lastOpenedAt: new Date().toISOString() }) })

@@ -78,8 +78,8 @@ const tools = [
 const capabilities = [
   { icon: FileOutput, title: '评审报告导出', text: '生成带评分图表、规范依据、实测证据和整改任务的适老化评测PDF报告。' },
   { icon: Sparkles, title: '多模型接入', text: '支持国内外多个模型，并可为不同节点配置模型、推理等级和用量倍率。' },
-  { icon: Gauge, title: '会员与用量控制', text: '按4小时、24小时和总用量统计，不同会员等级使用独立限额。' },
-  { icon: Users, title: '独立管理后台', text: '统一管理用户、会员订阅、到期时间、用量与系统运营数据。' },
+  { icon: Gauge, title: '一键整改与复测', text: '自动修复字号、对比度、缩放、默认勾选等问题，用同一引擎复测并展示改前改后。' },
+  { icon: Users, title: '一行代码适老化插件', text: '任何网站引入一行脚本即获得关怀模式：大字、高对比、点读朗读、屏蔽浮窗。' },
 ]
 
 const featureGuide = [

@@ -1,5 +1,5 @@
 <script setup>
-import { BarChart3, Bot, ChevronLeft, FileSearch, Workflow } from 'lucide-vue-next'
+import { BarChart3, Bot, ChevronLeft, FileSearch, Workflow, Wrench } from 'lucide-vue-next'
 defineProps({ project: Object, active: String })
 defineEmits(['navigate'])
 const tabs = [
@@ -7,6 +7,7 @@ const tabs = [
   { id: 'review', label: '适老化评审', icon: FileSearch },
   { id: 'analysis', label: '迭代分析', icon: BarChart3 },
   { id: 'coach', label: '长者模拟', icon: Bot },
+  { id: 'remediate', label: '一键整改', icon: Wrench },
 ]
 </script>
 <template>

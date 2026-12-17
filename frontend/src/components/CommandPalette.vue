@@ -29,6 +29,8 @@ const commands = computed<Command[]>(() => {
     { id: 'review', group: '导航', label: '适老化智能评审', icon: Blocks, keywords: 'pingshen review', run: go({ page: 'review', selectProject: true }) },
     { id: 'analysis', group: '导航', label: '迭代效果分析', icon: TrendingUp, keywords: 'diedai analysis', run: go({ page: 'analysis', selectProject: true }) },
     { id: 'coach', group: '导航', label: '长者模拟走查', icon: Bot, keywords: 'zhangzhe elder moni', run: go({ page: 'coach', selectProject: true }) },
+    { id: 'remediate', group: '导航', label: '一键整改', icon: Bot, keywords: 'zhenggai fix remediate', run: go({ page: 'remediate', selectProject: true }) },
+    { id: 'plugin', group: '导航', label: '适老化插件', icon: Plug, keywords: 'chajian plugin care', run: go('plugin') },
     { id: 'assistant', group: '导航', label: 'Duts 适老化助手', icon: MessageCircleMore, keywords: 'zhushou chat assistant', run: go({ page: 'assistant', selectProject: true }) },
     { id: 'mcp', group: '接口协议', label: 'MCP 开放集成', icon: Plug, keywords: 'mcp jicheng claude cursor', run: go('mcp') },
     { id: 'api', group: '接口协议', label: 'API 开放接口', icon: Code2, keywords: 'api jiekou rest kaifang', run: go('api') },

@@ -18,6 +18,8 @@ const pageLoaders = {
   library: () => import('./components/ProjectLibrary.vue'),
   analysis: () => import('./components/IterationAnalysis.vue'),
   coach: () => import('./components/ElderSim.vue'),
+  remediate: () => import('./components/RemediateTool.vue'),
+  plugin: () => import('./components/CarePluginPage.vue'),
   assistant: () => import('./components/ProjectAssistant.vue'),
   projects: () => import('./components/WorkspaceProjects.vue'),
   integrations: () => import('./components/IntegrationsPage.vue'),
@@ -31,6 +33,8 @@ const AdminPage = lazy(pageLoaders.admin)
 const ProjectLibrary = lazy(pageLoaders.library)
 const IterationAnalysis = lazy(pageLoaders.analysis)
 const DefenseCoach = lazy(pageLoaders.coach)
+const RemediateTool = lazy(pageLoaders.remediate)
+const CarePluginPage = lazy(pageLoaders.plugin)
 const ProjectAssistant = lazy(pageLoaders.assistant)
 const WorkspaceProjects = lazy(pageLoaders.projects)
 const IntegrationsPage = lazy(pageLoaders.integrations)
@@ -49,7 +53,7 @@ const authOpen = ref(false)
 const authMode = ref('login')
 const postAuthPage = ref('tools')
 const requestedProjectTool = ref(null)
-const consolePages = new Set(['tools', 'projects', 'membership', 'workflow-projects', 'review-projects', 'workflow', 'review', 'analysis', 'coach', 'assistant', 'mcp', 'api'])
+const consolePages = new Set(['tools', 'projects', 'membership', 'workflow-projects', 'review-projects', 'workflow', 'review', 'analysis', 'coach', 'remediate', 'plugin', 'assistant', 'mcp', 'api'])
 const page = ref(requestedAdmin ? 'admin' : requestedPage === 'pricing' ? 'pricing' : token.value && consolePages.has(requestedPage) ? requestedPage : 'portal')
 const activeProject = ref(user.value ? getActiveWorkspace(user.value) : null)
 const showBackToTop = ref(false)
@@ -65,6 +69,8 @@ const consoleMeta = computed(() => ({
   review: { active: 'review', title: '适老化智能评审', subtitle: '页面实测 + 规范对照的六维适老化评分与整改建议。' },
   analysis: { active: 'analysis', title: '迭代效果分析', subtitle: '对比评审版本，确认每次改进带来的真实变化。' },
   coach: { active: 'coach', title: '长者模拟走查', subtitle: '让 AI 代入老年用户，亲身走一遍你的页面。' },
+  remediate: { active: 'remediate', title: '一键整改', subtitle: '自动修复可机械修复的问题，复测并对比改前改后。' },
+  plugin: { active: 'plugin', title: '适老化插件', subtitle: '一行代码，让任何网站拥有关怀模式。' },
   assistant: { active: 'assistant', title: 'Duts适老化助手', subtitle: '基于适老化规范与页面实测数据，连续解答整改问题。' },
   mcp: { active: 'mcp', title: 'MCP 开放集成', subtitle: '让 Claude、Cursor 等 AI 客户端直接调用 AgeLens 适老化评审能力。' },
   api: { active: 'api', title: 'API 开放接口', subtitle: '通过 REST 与 SSE 接口把评审能力集成到你的系统。' },
@@ -92,11 +98,11 @@ function navigate(target) {
   target = typeof target === 'object' ? target.page : target
   if (!token.value && !['portal', 'pricing', 'admin'].includes(target)) return openAuth('login')
   if (['workflow-projects', 'review-projects'].includes(target)) target = 'projects'
-  if (selectProject && ['workflow', 'review', 'analysis', 'coach', 'assistant'].includes(target)) {
+  if (selectProject && ['workflow', 'review', 'analysis', 'coach', 'remediate', 'assistant'].includes(target)) {
     requestedProjectTool.value = target
     if (!loadAccountProjects('workspace', user.value).length) toast.info('请先创建项目', '创建后即可使用该项目工具')
     target = 'projects'
-  } else if (['workflow', 'review', 'analysis', 'coach', 'assistant'].includes(target) && !activeProject.value) {
+  } else if (['workflow', 'review', 'analysis', 'coach', 'remediate', 'assistant'].includes(target) && !activeProject.value) {
     requestedProjectTool.value = target
     toast.info('请先创建项目', '创建后即可使用该项目工具')
     target = 'projects'
@@ -178,6 +184,8 @@ onBeforeUnmount(() => {
             <ReviewTool v-else-if="page === 'review'" embedded :user="user" :project="activeProject" @navigate="navigate" @logout="logout" />
             <IterationAnalysis v-else-if="page === 'analysis'" embedded :user="user" :project="activeProject" @navigate="navigate" @logout="logout" />
             <DefenseCoach v-else-if="page === 'coach'" embedded :user="user" :project="activeProject" @navigate="navigate" @logout="logout" />
+            <RemediateTool v-else-if="page === 'remediate'" :project="activeProject" @navigate="navigate" />
+            <CarePluginPage v-else-if="page === 'plugin'" />
             <IntegrationsPage v-else-if="page === 'mcp' || page === 'api'" :view="page" :user="user" @navigate="navigate" />
             <ProjectAssistant v-else-if="page === 'assistant'" :user="user" :project="activeProject" @navigate="navigate" />
           </div>
