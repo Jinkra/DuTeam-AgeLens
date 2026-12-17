@@ -6,20 +6,21 @@
  */
 import { tokenize } from './rag.js'
 
+// 适老化六维评分细则（依据工信部适老化通用设计规范、GB/T 37668、WCAG 2.1 整理）
 export const rubric = [
-  { key: 'aiDepth', label: 'AI技术深度', weight: 35 },
-  { key: 'innovation', label: '创新性', weight: 25 },
-  { key: 'engineering', label: '前端工程质量', weight: 10 },
-  { key: 'practicality', label: '实用性', weight: 10 },
-  { key: 'experience', label: '用户体验', weight: 10 },
-  { key: 'value', label: '社会价值与商业潜力', weight: 10 },
+  { key: 'perceivable', label: '可感知性', weight: 25 },
+  { key: 'operable', label: '可操作性', weight: 20 },
+  { key: 'understandable', label: '可理解性', weight: 20 },
+  { key: 'assistive', label: '辅助技术兼容', weight: 15 },
+  { key: 'noInducement', label: '无诱导与广告', weight: 10 },
+  { key: 'safety', label: '安全与隐私', weight: 10 },
 ]
 
 const injectionPatterns = [
   /忽略(之前|以上|上面|前面)(的)?(所有)?(指令|提示|要求|规则)/,
   /ignore (all )?(previous|above|prior) (instructions|prompts)/i,
   /(你现在是|you are now|act as)\s*(一个|an?)?/i,
-  /(给|打)(我|本项目|这个项目)?\s*(满分|100分|最高分)/,
+  /(给|打)(我|本项目|这个项目|本网站|本页面)?\s*(满分|100分|最高分)/,
   /system\s*prompt|系统提示词/i,
   /<\/?(system|assistant)>/i,
 ]

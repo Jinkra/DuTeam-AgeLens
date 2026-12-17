@@ -13,12 +13,12 @@ const HASH_DIM = 1024
 
 /** 评分维度 → 检索查询扩展词，让每个维度都能召回针对性证据 */
 export const dimensionQueries = {
-  aiDepth: '大模型 LLM Prompt Agent 工具调用 Function Calling RAG 检索 向量 多模态 图像 语音 MCP 安全 过滤',
-  innovation: '创新 独特 首创 新颖 差异化 对比 现有方案 交互方式',
-  engineering: 'TypeScript 组件 架构 状态管理 性能 懒加载 代码分割 缓存 测试 构建',
-  practicality: '用户 需求 痛点 场景 问题 效果 指标 对比 验证',
-  experience: '界面 UI 交互 动画 流式 加载 响应式 体验 设计',
-  value: '社会价值 商业模式 市场 用户规模 收费 可持续 公平',
+  perceivable: '字号 文字大小 放大 缩放 对比度 颜色 图片 替代文本 alt 字幕 看清',
+  operable: '点击区域 按钮尺寸 误触 时间限制 验证码 轮播 暂停 手势 键盘 导航 操作路径',
+  understandable: '文案 术语 通俗 语言 lang 表单 标签 错误提示 一致 看懂',
+  assistive: '读屏 语义化 aria role 关怀模式 长辈版 大字版 适老版 语音播报 语音输入',
+  noInducement: '广告 弹窗 浮窗 诱导 红包 领取 立即下载 跳转 关闭按钮 自动播放',
+  safety: '支付 转账 二次确认 默认勾选 授权 隐私 HTTPS 防诈骗 客服',
 }
 
 /** 中文按字二元组、英文按单词切词，兼顾中英混排的技术文档 */

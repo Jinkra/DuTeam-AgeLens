@@ -2,19 +2,17 @@
  * 评审 Agent 可调用的工具集（OpenAI Function Calling 格式）。
  * 同一套工具既供站内 Agent 使用，也通过 MCP Server 暴露给外部 AI 客户端。
  */
-import dns from 'node:dns/promises'
-import net from 'node:net'
-import http from 'node:http'
-import https from 'node:https'
 import { chat } from './llm.js'
 import { rubric } from './guard.js'
+import { assertPublicUrl, fetchViaLoopback, isSelfHost, fetchPublicPage } from './net.js'
+import { auditPage, summarizeAudit } from './page-audit.js'
 
 export const toolSchemas = [
   {
     type: 'function',
     function: {
       name: 'search_materials',
-      description: '在项目材料知识库中做混合检索（BM25+向量），返回带片段id的原文。评分前必须先检索证据。',
+      description: '在知识库中做混合检索（BM25+向量），知识库包含：适老化评测要点（规范依据）、页面实测报告、被测页面文本与用户提供的材料。返回带片段id的原文。评分前必须分别检索“规范要点”和“页面证据”。',
       parameters: {
         type: 'object',
         properties: {
@@ -45,8 +43,16 @@ export const toolSchemas = [
   {
     type: 'function',
     function: {
-      name: 'analyze_tech_signals',
-      description: '统计材料中出现的 AI 与前端工程技术信号（如RAG、Agent、SSE、TypeScript、懒加载），给出覆盖清单与缺口。',
+      name: 'measure_page',
+      description: '抓取被测网页及其样式表，实测适老化客观指标：字号分布、文字对比度、是否禁止缩放、图片替代文本、输入框标签、语义结构、适老化入口、诱导词与弹窗、默认勾选、HTTPS 等，返回指标与问题清单。',
+      parameters: { type: 'object', properties: { url: { type: 'string', description: '被测页面地址 http(s)://…' } }, required: ['url'] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'analyze_age_signals',
+      description: '扫描被测页面文本与用户材料中的适老化信号（关怀模式、大字版、语音、客服、二次确认、广告诱导等），给出已覆盖与缺失清单。',
       parameters: { type: 'object', properties: {} },
     },
   },
@@ -54,8 +60,8 @@ export const toolSchemas = [
     type: 'function',
     function: {
       name: 'review_screenshots',
-      description: '调用多模态视觉模型审阅项目界面截图，评价视觉层次、一致性与交互可用性。仅在材料包含截图时可用。',
-      parameters: { type: 'object', properties: { focus: { type: 'string', description: '关注点，例如“AI交互状态是否可见”' } } },
+      description: '调用多模态视觉模型，以视力退化、手部不稳、不熟悉互联网的老年人视角审阅界面截图，指出看不清、点不准、看不懂、被诱导的位置。仅在材料包含截图时可用。',
+      parameters: { type: 'object', properties: { focus: { type: 'string', description: '关注点，例如“支付按钮是否容易误触”' } } },
     },
   },
   {
@@ -77,45 +83,29 @@ export const toolSchemas = [
   },
 ]
 
-const techSignals = {
-  'LLM 集成': /(大模型|LLM|GPT|DeepSeek|Qwen|Claude|Gemini|通义)/i,
-  'Prompt 工程': /(prompt|提示词|system\s*message|few-?shot)/i,
-  'Agent / 规划': /(agent|智能体|规划|planner|ReAct)/i,
-  'Function Calling / 工具': /(function\s*calling|tool[_\s]?call|工具调用)/i,
-  'RAG / 检索': /(RAG|检索增强|向量|embedding|BM25|知识库)/i,
-  '多模态': /(多模态|图像|图片|截图|语音|视频|vision|whisper|TTS)/i,
-  'MCP 协议': /(MCP|Model Context Protocol)/i,
-  'AI 安全': /(安全|过滤|注入|幻觉|兜底|审核|脱敏)/i,
-  '流式输出': /(流式|SSE|stream|EventSource)/i,
-  'TypeScript': /(TypeScript|\.ts\b|tsconfig)/i,
-  '组件化 / 状态管理': /(组件|Pinia|Vuex|Zustand|Redux|composable)/i,
-  '性能优化': /(懒加载|代码分割|lazy|code.?split|缓存|Lighthouse|首屏)/i,
-  '自动化测试': /(测试|vitest|jest|playwright|单元测试)/i,
-  '部署 / 在线演示': /(部署|docker|nginx|在线演示|https?:\/\/)/i,
+const ageSignals = {
+  '关怀模式 / 大字版入口': /(关怀版|关怀模式|长辈版|长者模式|老年模式|大字版|适老版)/,
+  '无障碍声明或入口': /(无障碍|读屏|屏幕阅读)/,
+  '字号调节': /(字号|字体大小|大字|放大)/,
+  '语音辅助': /(语音播报|语音输入|朗读|听读)/,
+  '人工客服 / 热线': /(客服|热线|人工服务|联系我们)/,
+  '帮助与指引': /(帮助|指南|教程|操作说明|新手)/,
+  '二次确认': /(确认支付|确认提交|再次确认|二次确认)/,
+  '防诈骗提示': /(防诈|反诈|诈骗|谨防)/,
+  '隐私说明': /(隐私政策|个人信息|隐私保护)/,
 }
-
-function isPrivateAddress(address) {
-  if (net.isIPv4(address)) {
-    const [a, b] = address.split('.').map(Number)
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
-  }
-  return address === '::1' || /^f[cd]/i.test(address) || /^fe80/i.test(address)
-}
-
-/** 防 SSRF：仅允许公网 http(s) 地址 */
-async function assertPublicUrl(raw) {
-  const url = new URL(raw)
-  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('仅支持 http/https 地址')
-  const records = await dns.lookup(url.hostname, { all: true })
-  if (records.some((record) => isPrivateAddress(record.address))) throw new Error('出于安全考虑，不访问内网地址')
-  return url
+const riskSignals = {
+  '诱导下载': /(立即下载|下载App|下载APP|打开App|打开APP)/,
+  '红包 / 抽奖': /(红包|抽奖|领取奖励|免费领)/,
+  '广告': /(广告|推广)/,
+  '限时催促': /(限时|倒计时|仅剩|马上抢)/,
 }
 
 async function inspectGithubRepo({ url }) {
   const match = String(url || '').match(/github\.com\/([^/\s]+)\/([^/\s#?]+)/i)
   if (!match) return { error: '不是有效的 GitHub 仓库地址' }
   const [owner, repo] = [match[1], match[2].replace(/\.git$/, '')]
-  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'ProjectLens-Agent' }
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'AgeLens-Agent' }
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
   const get = async (path) => {
     const response = await fetch(`https://api.github.com/repos/${owner}/${repo}${path}`, { headers, signal: AbortSignal.timeout(15000) })
@@ -151,43 +141,19 @@ async function inspectGithubRepo({ url }) {
   }
 }
 
-// 本平台自身的域名（来自 WEB_ORIGINS）。很多服务器无法通过公网 IP 访问自己（NAT 回环），
-// 对这些域名访问失败时改为直连本机（SELF_SITE_IP，默认 127.0.0.1），保留原域名做 SNI 与 Host。
-const selfHosts = new Set((process.env.WEB_ORIGINS || process.env.WEB_ORIGIN || '').split(',').map((item) => { try { return new URL(item.trim()).hostname } catch { return '' } }).filter(Boolean))
-
-function fetchViaLoopback(target) {
-  const client = target.protocol === 'https:' ? https : http
-  const ip = process.env.SELF_SITE_IP || '127.0.0.1'
-  return new Promise((resolve, reject) => {
-    const req = client.get(target, {
-      headers: { 'User-Agent': 'ProjectLens-Agent' },
-      servername: target.hostname,
-      timeout: 15000,
-      lookup: (_host, options, callback) => (options?.all ? callback(null, [{ address: ip, family: 4 }]) : callback(null, ip, 4)),
-    }, (res) => {
-      let body = ''
-      res.setEncoding('utf8')
-      res.on('data', (chunk) => { if (body.length < 400000) body += chunk })
-      res.on('end', () => resolve({ status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 400, text: async () => body }))
-    })
-    req.on('timeout', () => req.destroy(new Error('timeout')))
-    req.on('error', reject)
-  })
-}
-
 async function checkDemoSite({ url }) {
   const target = await assertPublicUrl(url)
   const started = performance.now()
   let response
   try {
-    response = await fetch(target, { redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'ProjectLens-Agent' } })
+    response = await fetch(target, { redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'AgeLens-Agent' } })
   } catch (error) {
-    if (!selfHosts.has(target.hostname)) throw error
+    if (!isSelfHost(target.hostname)) throw error
     try {
       response = await fetchViaLoopback(target)
     } catch {
       // 服务器既无法经公网也无法经本机访问自身域名，但本次评审请求正是经该站点发起的，站点显然在线
-      return { url: target.href, status: 200, ok: true, responseMs: null, title: 'ProjectLens（本平台）', selfHosted: true, note: '演示站点即本平台，服务器无法回环访问自身域名，已按“在线”记录（本次请求即经由该站点发起）。', https: target.protocol === 'https:' }
+      return { url: target.href, status: 200, ok: true, responseMs: null, title: 'AgeLens（本平台）', selfHosted: true, note: '演示站点即本平台，服务器无法回环访问自身域名，已按“在线”记录（本次请求即经由该站点发起）。', https: target.protocol === 'https:' }
     }
   }
   const html = (await response.text()).slice(0, 400000)
@@ -205,16 +171,19 @@ async function checkDemoSite({ url }) {
   }
 }
 
-function analyzeTechSignals(index) {
-  const corpus = index.chunks.map((chunk) => chunk.text).join('\n')
+function analyzeAgeSignals(index) {
+  // 只扫描被测页面与用户材料，不扫描内置的规范要点
+  const chunks = index.chunks.filter((chunk) => !String(chunk.source).startsWith('适老化评测要点'))
+  const find = (pattern) => chunks.find((item) => pattern.test(item.text))
   const covered = []
   const missing = []
-  for (const [label, pattern] of Object.entries(techSignals)) {
-    const chunk = index.chunks.find((item) => pattern.test(item.text))
+  for (const [label, pattern] of Object.entries(ageSignals)) {
+    const chunk = find(pattern)
     if (chunk) covered.push({ signal: label, chunkId: chunk.id })
     else missing.push(label)
   }
-  return { covered, missing, coverage: `${covered.length}/${Object.keys(techSignals).length}`, corpusChars: corpus.length }
+  const risks = Object.entries(riskSignals).map(([label, pattern]) => ({ risk: label, chunk: find(pattern) })).filter((item) => item.chunk).map((item) => ({ risk: item.risk, chunkId: item.chunk.id }))
+  return { covered, missing, risks, coverage: `${covered.length}/${Object.keys(ageSignals).length}` }
 }
 
 async function reviewScreenshots({ focus }, context) {
@@ -222,7 +191,7 @@ async function reviewScreenshots({ focus }, context) {
   if (!images.length) return { error: '材料中没有界面截图' }
   const provider = context.provider
   const content = [
-    { type: 'text', text: `你是资深 UI/UX 评审。请审阅这些 Web 应用截图${focus ? `，重点关注：${focus}` : ''}。输出 JSON：{"observations":[{"image":序号,"finding":"..."}],"strengths":[],"issues":[],"uxScore":0-100}，每条不超过60字。` },
+    { type: 'text', text: `请你代入一位 72 岁的长者：老花眼、手指有些不稳、会用微信但不熟悉其他 App、担心点错被骗钱。逐张查看这些界面截图${focus ? `，重点关注：${focus}` : ''}，用第一人称说出你看不清、点不准、看不懂或被诱导的位置，再给出适老化评价。输出 JSON：{"observations":[{"image":序号,"elder":"长者第一人称感受","finding":"对应的适老化问题"}],"strengths":[],"issues":[],"ageFriendlyScore":0-100}，每条不超过60字。` },
     ...images.slice(0, 4).map((image) => ({ type: 'image_url', image_url: { url: image.dataUrl } })),
   ]
   const result = await chat(provider, {
@@ -243,7 +212,12 @@ export async function runTool(name, args, context) {
     }
     case 'inspect_github_repo': return inspectGithubRepo(args)
     case 'check_demo_site': return checkDemoSite(args)
-    case 'analyze_tech_signals': return analyzeTechSignals(context.index)
+    case 'measure_page': {
+      const audit = await auditPage(args.url)
+      context.audits = [...(context.audits || []), audit]
+      return { ...audit, text: undefined, textPreview: audit.text.slice(0, 600) }
+    }
+    case 'analyze_age_signals': return analyzeAgeSignals(context.index)
     case 'review_screenshots': return reviewScreenshots(args, context)
     case 'record_dimension_score': {
       // 模型可能传中文维度名、大小写不一或漏传：统一映射到合法 key，无法识别时报错让模型重试
@@ -266,7 +240,8 @@ export function summarizeToolResult(name, result) {
     case 'search_materials': return `命中 ${result.hits.length} 个片段${result.hits[0] ? `，最佳 ${result.hits[0].id}（${result.hits[0].source}）` : ''}`
     case 'inspect_github_repo': return `${result.repo} · ${result.commits} 次提交 · ${Object.keys(result.languages).join('/')}`
     case 'check_demo_site': return result.selfHosted ? '本平台站点 · 在线（服务器无法回环自测，按在线记录）' : `HTTP ${result.status} · ${result.responseMs}ms · ${result.title || '无标题'}`
-    case 'analyze_tech_signals': return `技术信号覆盖 ${result.coverage}，缺口：${result.missing.slice(0, 3).join('、') || '无'}`
+    case 'measure_page': return `${result.metrics.title || result.url} · 发现 ${result.issues.length} 个可测问题 · 最小字号 ${result.metrics.fonts.minPx ?? '-'}px${result.metrics.zoomDisabled ? ' · 禁止缩放' : ''}`
+    case 'analyze_age_signals': return `适老化信号覆盖 ${result.coverage}${result.risks.length ? `，风险：${result.risks.map((item) => item.risk).join('、')}` : ''}`
     case 'review_screenshots': return `已审阅 ${result.images.length} 张截图`
     case 'record_dimension_score': return `已记录 ${result.label || result.recorded}（${result.progress}）`
     default: return '完成'

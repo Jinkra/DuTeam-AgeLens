@@ -1,13 +1,7 @@
 import { runReviewAgent } from './ai/agent.js'
+import { rubric } from './ai/guard.js'
 
-const dimensions = [
-  ['aiDepth', 'AI技术深度', 35],
-  ['innovation', '创新性', 25],
-  ['engineering', '前端工程质量', 10],
-  ['practicality', '实用性', 10],
-  ['experience', '用户体验', 10],
-  ['value', '社会价值与商业潜力', 10],
-]
+const dimensions = rubric.map((dim) => [dim.key, dim.label, dim.weight])
 
 const MAX_MATERIAL_CHARACTERS = 42000
 const MAX_FILE_CHARACTERS = 12000
@@ -50,7 +44,7 @@ function prepareProject(project = {}) {
 
   return {
     name: String(project.name || '未命名项目').slice(0, 120),
-    category: String(project.category || 'AI项目').slice(0, 120),
+    category: String(project.category || '网站').slice(0, 120),
     description: String(project.description || '').slice(0, 4000),
     material: materialParts.join('\n\n'),
     materialFiles: materialFiles.slice(0, 30),
@@ -97,7 +91,7 @@ async function requestReview(project, provider, attempt = 0) {
       max_tokens: settings.maxTokens,
       response_format: { type: 'json_object' },
       messages: [
-        { role: 'system', content: `你是高校AI竞赛评审专家。必须完全依据项目材料评审，禁止固定模板和编造事实。只输出一个完整JSON对象，不得输出Markdown代码块或解释。字段为total,summary,dimensions,findings,evidence,nextSteps。dimensions必须包含六项且每项为key,label,weight,score；findings最多4项且包含level,title,evidence,action；evidence最多6项且包含dimension,quote,source；nextSteps最多5项。所有分数为0到100。为确保JSON完整：summary不超过180个汉字；每项title不超过30字，evidence和action分别不超过120字；quote不超过80字；每条nextSteps不超过100字。${settings.compact ? '上次输出被截断或结构无效。本次使用紧凑表达，findings最多3项、evidence最多4项、nextSteps最多4项，优先保证JSON完整闭合。' : ''}` },
+        { role: 'system', content: `你是网站与App适老化体验评测专家，依据工信部适老化通用设计规范与WCAG 2.1评审被测页面对老年用户是否友好。必须完全依据提供的页面材料与实测数据评审，禁止固定模板和编造事实。只输出一个完整JSON对象，不得输出Markdown代码块或解释。字段为total,summary,dimensions,findings,evidence,nextSteps。dimensions必须包含六项且每项为key,label,weight,score；findings最多4项且包含level,title,evidence,action；evidence最多6项且包含dimension,quote,source；nextSteps最多5项。所有分数为0到100。为确保JSON完整：summary不超过180个汉字；每项title不超过30字，evidence和action分别不超过120字；quote不超过80字；每条nextSteps不超过100字。${settings.compact ? '上次输出被截断或结构无效。本次使用紧凑表达，findings最多3项、evidence最多4项、nextSteps最多4项，优先保证JSON完整闭合。' : ''}` },
         { role: 'user', content: JSON.stringify({ rubric: dimensions, project: prepareProject(project) }) },
       ],
     }),
