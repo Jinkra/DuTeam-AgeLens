@@ -8,6 +8,7 @@ import { Blocks, Bot, Check, ChevronsUpDown, Crown, FolderKanban, Home, LayoutGr
 import { api } from '../api'
 import { getActiveWorkspace, loadAccountProjects, setActiveWorkspace } from '../projectStorage'
 import SiteFooter from './SiteFooter.vue'
+import { careMode, toggleCareMode } from '../lib/careMode'
 
 const props = defineProps({ user: Object, active: String, title: String, subtitle: String, full: Boolean })
 const emit = defineEmits(['navigate', 'logout'])
@@ -23,13 +24,13 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
 const mainNav = [
   { key: 'tools', label: '工具中心', icon: LayoutGrid, target: 'tools' },
   { key: 'projects', label: '项目空间', icon: FolderKanban, target: 'projects' },
-  { key: 'assistant', label: 'Duts 项目助手', icon: MessageCircleMore, target: { page: 'assistant', selectProject: true } },
+  { key: 'assistant', label: 'Duts 适老化助手', icon: MessageCircleMore, target: { page: 'assistant', selectProject: true } },
 ]
 const toolNav = [
   { key: 'workflow', label: '工作流', icon: Workflow, target: { page: 'workflow', selectProject: true }, match: ['workflow', 'workflow-projects'] },
-  { key: 'review', label: '项目评审', icon: Blocks, target: { page: 'review', selectProject: true }, match: ['review', 'review-projects'] },
+  { key: 'review', label: '适老化评审', icon: Blocks, target: { page: 'review', selectProject: true }, match: ['review', 'review-projects'] },
   { key: 'analysis', label: '迭代分析', icon: TrendingUp, target: { page: 'analysis', selectProject: true } },
-  { key: 'coach', label: 'AI 答辩教练', icon: Bot, target: { page: 'coach', selectProject: true } },
+  { key: 'coach', label: '长者模拟走查', icon: Bot, target: { page: 'coach', selectProject: true } },
 ]
 const protocolNav = [
   { key: 'mcp', label: 'MCP 开放集成', icon: Plug, target: 'mcp' },
@@ -92,7 +93,7 @@ onBeforeUnmount(() => {
     <aside class="lens-sidebar" :aria-label="'主导航'">
       <div class="lens-brand">
         <button class="lens-logo" title="工具中心" @click="$emit('navigate', 'tools')">
-          <span><img src="/brand/brand-mark.png" alt="" /></span><strong>ProjectLens</strong><em class="brand-version">2.0</em>
+          <span><img src="/brand/brand-mark.png" alt="" /></span><strong>AgeLens</strong><em class="brand-version">适老镜</em>
         </button>
         <button class="lens-icon-button lens-collapse" :title="collapsed ? '展开侧边栏 (⌘B)' : '收起侧边栏 (⌘B)'" :aria-label="collapsed ? '展开侧边栏' : '收起侧边栏'" @click="toggleCollapsed">
           <PanelLeftOpen v-if="collapsed" :size="17" /><PanelLeftClose v-else :size="17" />
@@ -156,6 +157,7 @@ onBeforeUnmount(() => {
       <header class="console-header">
         <div><h1>{{ title }}</h1><p>{{ subtitle }}</p></div>
         <div class="console-header-actions">
+          <button class="care-toggle" :aria-pressed="careMode" title="放大文字、提高对比度" @click="toggleCareMode">{{ careMode ? '已开启关怀模式' : '关怀模式 A+' }}</button>
           <button class="lens-header-search" @click="openPalette"><Search :size="15" />快速跳转<kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd></button>
         </div>
       </header>
@@ -174,20 +176,20 @@ onBeforeUnmount(() => {
   display: flex; flex-direction: column; gap: 10px;
   width: var(--sidebar-w, 252px); padding: 16px 12px;
   color: #c9cde0;
-  background: radial-gradient(600px 300px at -10% -10%, rgba(91, 92, 240, 0.28), transparent 60%), linear-gradient(180deg, #0f1326 0%, #0b0e1c 100%);
+  background: radial-gradient(600px 300px at -10% -10%, rgba(11, 115, 96, 0.28), transparent 60%), linear-gradient(180deg, #234d43 0%, #234d43 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.04);
   transition: width 0.28s var(--ease), padding 0.28s var(--ease);
 }
 .lens-brand { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 40px; padding: 0 2px 4px; }
 .lens-logo { display: flex; gap: 10px; align-items: center; min-width: 0; padding: 0; border: 0; color: #fff; background: none; cursor: pointer; }
-.lens-logo span { display: grid; flex: none; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 6px 18px -6px rgba(91, 92, 240, 0.8); }
+.lens-logo span { display: grid; flex: none; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 6px 18px -6px rgba(11, 115, 96, 0.8); }
 .lens-logo img { width: 100%; height: 100%; object-fit: cover; }
 .lens-logo strong { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
 .lens-icon-button { display: grid; flex: none; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; color: #8d93ad; background: none; cursor: pointer; transition: background 0.15s, color 0.15s; }
 .lens-icon-button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
 
 .lens-search { display: flex; gap: 10px; align-items: center; height: 38px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; color: #8d93ad; font-size: 13px; background: rgba(255, 255, 255, 0.04); cursor: pointer; transition: all 0.15s; }
-.lens-search:hover { border-color: rgba(124, 131, 251, 0.5); color: #e4e6f3; background: rgba(255, 255, 255, 0.07); }
+.lens-search:hover { border-color: rgba(47, 154, 131, 0.5); color: #e4f1ee; background: rgba(255, 255, 255, 0.07); }
 .lens-search span { flex: 1; text-align: left; white-space: nowrap; }
 .lens-search kbd, .lens-header-search kbd { padding: 2px 6px; border-radius: 6px; font: 600 10.5px/1.4 ui-monospace, Menlo, monospace; }
 .lens-search kbd { border: 1px solid rgba(255, 255, 255, 0.12); color: #a7acc4; background: rgba(255, 255, 255, 0.04); }
@@ -218,12 +220,12 @@ onBeforeUnmount(() => {
 .lens-nav button svg { flex: none; }
 .lens-nav button span { white-space: nowrap; }
 .lens-nav button:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
-.lens-nav button.active { color: #fff; background: linear-gradient(90deg, rgba(91, 92, 240, 0.32), rgba(91, 92, 240, 0.08)); box-shadow: inset 0 0 0 1px rgba(124, 131, 251, 0.25); }
-.lens-nav button.active::before { position: absolute; top: 10px; bottom: 10px; left: -12px; width: 3px; border-radius: 0 3px 3px 0; background: #8b8ffc; box-shadow: 0 0 12px #8b8ffc; content: ''; }
+.lens-nav button.active { color: #fff; background: linear-gradient(90deg, rgba(11, 115, 96, 0.32), rgba(11, 115, 96, 0.08)); box-shadow: inset 0 0 0 1px rgba(47, 154, 131, 0.25); }
+.lens-nav button.active::before { position: absolute; top: 10px; bottom: 10px; left: -12px; width: 3px; border-radius: 0 3px 3px 0; background: #93f4dc; box-shadow: 0 0 12px #93f4dc; content: ''; }
 
 .lens-bottom { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
-.lens-plan { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid rgba(124, 131, 251, 0.25); border-radius: 12px; color: #fff; text-align: left; background: linear-gradient(135deg, rgba(91, 92, 240, 0.22), rgba(14, 165, 183, 0.12)); cursor: pointer; transition: transform 0.2s var(--ease), border-color 0.2s; }
-.lens-plan:hover { border-color: rgba(124, 131, 251, 0.6); transform: translateY(-1px); }
+.lens-plan { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid rgba(47, 154, 131, 0.25); border-radius: 12px; color: #fff; text-align: left; background: linear-gradient(135deg, rgba(11, 115, 96, 0.22), rgba(194, 97, 12, 0.12)); cursor: pointer; transition: transform 0.2s var(--ease), border-color 0.2s; }
+.lens-plan:hover { border-color: rgba(47, 154, 131, 0.6); transform: translateY(-1px); }
 .lens-plan-icon { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(250, 204, 21, 0.25); border-radius: 9px; color: #fcd34d; background: rgba(250, 204, 21, 0.1); }
 .lens-plan-text { display: flex; flex-direction: column; min-width: 0; }
 .lens-plan-text strong { font-size: 13px; }
