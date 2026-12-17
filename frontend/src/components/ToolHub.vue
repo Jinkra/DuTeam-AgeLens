@@ -18,9 +18,9 @@ const activeProject = ref(getActiveWorkspace(props.user))
 
 const tools = [
   { page: 'workflow', icon: Workflow, tone: 'violet', name: 'Agent 工作流', text: '上传材料，评审 Agent 自主检索、调用工具并输出可溯源报告。', tag: '核心' },
-  { page: 'review', icon: FileSearch, tone: 'blue', name: '项目智能评审', text: '按六维竞赛标准评分，每条证据回溯到原文核验。', tag: '' },
+  { page: 'review', icon: FileSearch, tone: 'blue', name: '适老化智能评审', text: '实测页面并对照适老化规范六维评分，每条证据都经核验。', tag: '' },
   { page: 'analysis', icon: BarChart3, tone: 'orange', name: '迭代效果分析', text: '对比多次评审版本，量化每次改进带来的分数变化。', tag: '' },
-  { page: 'coach', icon: Bot, tone: 'green', name: 'AI 答辩教练', text: '基于项目材料模拟评委追问，点评回答的逻辑与证据。', tag: '' },
+  { page: 'coach', icon: Bot, tone: 'green', name: '长者模拟走查', text: 'AI 代入老花眼、手抖、初次上网等老年画像，走一遍你的页面并说出卡点。', tag: '' },
 ]
 
 const hour = new Date().getHours()
@@ -41,10 +41,10 @@ const bestScore = computed(() => Math.max(0, ...reports.value.map((item) => item
 const toolCalls = computed(() => reports.value.reduce((sum, item) => sum + (item.state?.reviewResult?.agent?.toolCalls?.length || 0), 0))
 
 const checklist = computed(() => [
-  { done: projects.value.length > 0, label: '创建第一个项目', hint: '填写项目方向与简介', action: () => emit('navigate', 'projects') },
-  { done: materialCount.value > 0, label: '上传项目材料', hint: 'README、技术文档、截图都可以', action: () => emit('navigate', { page: 'workflow', selectProject: true }) },
-  { done: Boolean(activeReport.value), label: '运行评审 Agent', hint: '获得六维评分与证据链', action: () => emit('navigate', { page: 'workflow', selectProject: true }) },
-  { done: hasChatted(), label: '向 Duts 助手提问', hint: '基于材料的连续对话', action: () => emit('navigate', { page: 'assistant', selectProject: true }) },
+  { done: projects.value.length > 0, label: '登记第一个被测网站', hint: '填写网站类型与被测页面地址', action: () => emit('navigate', 'projects') },
+  { done: materialCount.value > 0, label: '补充页面截图或说明', hint: '截图可用于多模态与长者模拟', action: () => emit('navigate', { page: 'workflow', selectProject: true }) },
+  { done: Boolean(activeReport.value), label: '运行评审 Agent', hint: '获得六维适老化评分与整改清单', action: () => emit('navigate', { page: 'workflow', selectProject: true }) },
+  { done: hasChatted(), label: '向 Duts 助手提问', hint: '基于规范与实测的整改问答', action: () => emit('navigate', { page: 'assistant', selectProject: true }) },
 ])
 const progress = computed(() => checklist.value.filter((item) => item.done).length)
 
@@ -158,29 +158,29 @@ onBeforeUnmount(() => window.removeEventListener('projectlens:projects-changed',
 
 <style scoped>
 .hub { display: flex; flex-direction: column; gap: 22px; max-width: 1240px; margin: 0 auto; padding: 28px 32px 48px; }
-.hub-hero { position: relative; display: flex; gap: 32px; align-items: center; justify-content: space-between; overflow: hidden; padding: 32px 36px; border-radius: 22px; color: #fff; background: radial-gradient(700px 320px at 100% 0%, rgba(14, 165, 183, 0.45), transparent 60%), radial-gradient(600px 300px at 0% 100%, rgba(124, 77, 255, 0.5), transparent 60%), linear-gradient(135deg, #1a1d3a, #2a2470); box-shadow: var(--shadow-lg); }
+.hub-hero { position: relative; display: flex; gap: 32px; align-items: center; justify-content: space-between; overflow: hidden; padding: 32px 36px; border-radius: 22px; color: #fff; background: radial-gradient(700px 320px at 100% 0%, rgba(194, 97, 12, 0.45), transparent 60%), radial-gradient(600px 300px at 0% 100%, rgba(124, 77, 255, 0.5), transparent 60%), linear-gradient(135deg, #264a42, #205145); box-shadow: var(--shadow-lg); }
 .hub-hero::after { position: absolute; inset: 0; background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.08) 1px, transparent 0) 0 0 / 20px 20px; content: ''; pointer-events: none; mask-image: linear-gradient(90deg, transparent, #000); }
 .hub-hero-copy { position: relative; z-index: 1; max-width: 620px; }
-.hub-date { display: inline-block; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 99px; color: #d6d8f5; font-size: 12px; background: rgba(255, 255, 255, 0.08); }
+.hub-date { display: inline-block; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 99px; color: #d8f3ec; font-size: 12px; background: rgba(255, 255, 255, 0.08); }
 .hub-hero h2 { margin: 14px 0 8px; font-size: 30px; font-weight: 750; letter-spacing: -0.02em; }
-.hub-hero p { margin: 0; color: #c9cbee; font-size: 15px; line-height: 1.7; }
+.hub-hero p { margin: 0; color: #ccebe4; font-size: 15px; line-height: 1.7; }
 .hub-hero p b { color: #fff; }
 .hub-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .hub-hero .button-primary { color: var(--ink); background: #fff; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5); }
-.hub-hero .button-primary:hover { background: #f1f1ff; }
+.hub-hero .button-primary:hover { background: #e2f3ef; }
 .hub-ghost { border-color: rgba(255, 255, 255, 0.22) !important; color: #fff !important; background: rgba(255, 255, 255, 0.08) !important; }
 .hub-ghost:hover { background: rgba(255, 255, 255, 0.16) !important; }
 .hub-score { position: relative; z-index: 1; display: grid; grid-template-columns: auto 220px; gap: 6px 22px; align-items: center; padding: 18px 20px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px; background: rgba(255, 255, 255, 0.07); backdrop-filter: blur(10px); }
-.hub-ring { --p: 0; display: grid; place-content: center; width: 104px; height: 104px; border-radius: 50%; text-align: center; background: radial-gradient(closest-side, #22244a 79%, transparent 80% 100%), conic-gradient(#7ee0ea calc(var(--p) * 1%), rgba(255, 255, 255, 0.14) 0); }
+.hub-ring { --p: 0; display: grid; place-content: center; width: 104px; height: 104px; border-radius: 50%; text-align: center; background: radial-gradient(closest-side, #264a41 79%, transparent 80% 100%), conic-gradient(#7ee0ea calc(var(--p) * 1%), rgba(255, 255, 255, 0.14) 0); }
 .hub-ring strong { font-size: 30px; line-height: 1; }
-.hub-ring small { color: #b9bce6; font-size: 11px; }
+.hub-ring small { color: #bce3d9; font-size: 11px; }
 .hub-score ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.hub-score li { display: grid; grid-template-columns: 76px 1fr 24px; gap: 8px; align-items: center; color: #d6d8f5; font-size: 12px; }
+.hub-score li { display: grid; grid-template-columns: 76px 1fr 24px; gap: 8px; align-items: center; color: #d8f3ec; font-size: 12px; }
 .hub-score li i { height: 5px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.14); }
-.hub-score li b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a5a8ff, #7ee0ea); }
+.hub-score li b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #acf8e6, #7ee0ea); }
 .hub-score li em { color: #fff; font-style: normal; text-align: right; }
 .hub-guard { display: inline-flex; grid-column: 1 / -1; gap: 5px; align-items: center; color: #9ef0d8; font-size: 12px; }
-.hub-orb { position: relative; z-index: 1; display: grid; flex: none; place-items: center; width: 140px; height: 140px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.35), rgba(124, 77, 255, 0.4) 40%, rgba(14, 165, 183, 0.25) 70%); box-shadow: 0 0 80px rgba(124, 131, 251, 0.6); animation: float 6s ease-in-out infinite; }
+.hub-orb { position: relative; z-index: 1; display: grid; flex: none; place-items: center; width: 140px; height: 140px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.35), rgba(124, 77, 255, 0.4) 40%, rgba(194, 97, 12, 0.25) 70%); box-shadow: 0 0 80px rgba(47, 154, 131, 0.6); animation: float 6s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-8px); } }
 
 .hub-stats { display: grid; grid-template-columns: repeat(4, 1fr) 1.4fr; gap: 14px; }
@@ -188,7 +188,7 @@ onBeforeUnmount(() => window.removeEventListener('projectlens:projects-changed',
 .hub-stats strong { display: block; font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
 .hub-stats small { color: var(--muted); font-size: 12.5px; }
 .stat-icon { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 11px; }
-.violet { --tone: #7c4dff; --tone-bg: #f1ecff; }
+.violet { --tone: #2f9a83; --tone-bg: #faf5f1; }
 .blue { --tone: var(--brand-500); --tone-bg: var(--brand-50); }
 .green { --tone: #10a98f; --tone-bg: #e5f7f2; }
 .orange { --tone: #f08a3c; --tone-bg: #fff1e6; }
@@ -208,7 +208,7 @@ onBeforeUnmount(() => window.removeEventListener('projectlens:projects-changed',
 .check-bar { height: 6px; margin-bottom: 10px; overflow: hidden; border-radius: 99px; background: #eef0f6; }
 .check-bar i { display: block; height: 100%; border-radius: inherit; background: var(--gradient-brand); transition: width 0.6s var(--ease); }
 .hub-checklist > button { display: flex; gap: 12px; align-items: center; width: 100%; padding: 11px 10px; border: 0; border-radius: 12px; text-align: left; background: none; cursor: pointer; transition: background 0.15s; }
-.hub-checklist > button:hover { background: #f6f7fb; }
+.hub-checklist > button:hover { background: #faf7f2; }
 .check-dot { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: 12px; font-weight: 700; }
 .done .check-dot { border-color: #10a98f; color: #fff; background: #10a98f; }
 .check-text { display: flex; flex: 1; flex-direction: column; }
@@ -218,7 +218,7 @@ onBeforeUnmount(() => window.removeEventListener('projectlens:projects-changed',
 .hub-checklist > button > svg { color: var(--brand-500); }
 .hub-link { display: inline-flex; gap: 4px; align-items: center; padding: 0; border: 0; color: var(--brand-600); font-size: 13px; font-weight: 600; background: none; cursor: pointer; }
 .recent-item { display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px; border: 0; border-radius: 12px; text-align: left; background: none; cursor: pointer; transition: background 0.15s; }
-.recent-item:hover { background: #f6f7fb; }
+.recent-item:hover { background: #faf7f2; }
 .recent-avatar { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 1px solid var(--brand-100); border-radius: 10px; color: var(--brand-600); font-weight: 650; background: var(--brand-50); }
 .recent-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .recent-text strong { overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }

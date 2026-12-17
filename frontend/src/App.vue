@@ -17,7 +17,7 @@ const pageLoaders = {
   admin: () => import('./components/AdminPage.vue'),
   library: () => import('./components/ProjectLibrary.vue'),
   analysis: () => import('./components/IterationAnalysis.vue'),
-  coach: () => import('./components/DefenseCoach.vue'),
+  coach: () => import('./components/ElderSim.vue'),
   assistant: () => import('./components/ProjectAssistant.vue'),
   projects: () => import('./components/WorkspaceProjects.vue'),
   integrations: () => import('./components/IntegrationsPage.vue'),
@@ -57,16 +57,16 @@ let revealObserver = null
 const isConsolePage = computed(() => consolePages.has(page.value))
 const consoleMeta = computed(() => ({
   tools: { active: 'tools', title: '工具中心', subtitle: '选择一个工具，开始处理你的项目。' },
-  projects: { active: 'projects', title: '项目空间', subtitle: '一个项目，一套完整的竞赛改进工作区。' },
+  projects: { active: 'projects', title: '项目空间', subtitle: '一个被测网站，一套完整的适老化改造工作区。' },
   membership: { active: 'membership', title: '会员中心', subtitle: '查看当前套餐、到期时间与账户用量。' },
   'workflow-projects': { active: 'workflow-projects', title: '工作流项目', subtitle: '管理自动化工作流并继续编排。' },
-  'review-projects': { active: 'review-projects', title: '评审项目', subtitle: '管理参赛项目并继续评审。' },
-  workflow: { active: 'workflow', title: '工作流工作台', subtitle: '竞赛项目自动评审与流程编排', full: true },
-  review: { active: 'review', title: '项目智能评审', subtitle: '基于证据的六维项目分析与改进建议。' },
+  'review-projects': { active: 'review-projects', title: '被测项目', subtitle: '管理被测网站并继续评审。' },
+  workflow: { active: 'workflow', title: '工作流工作台', subtitle: '适老化评测流程编排与自动执行', full: true },
+  review: { active: 'review', title: '适老化智能评审', subtitle: '页面实测 + 规范对照的六维适老化评分与整改建议。' },
   analysis: { active: 'analysis', title: '迭代效果分析', subtitle: '对比评审版本，确认每次改进带来的真实变化。' },
-  coach: { active: 'coach', title: 'AI答辩教练', subtitle: '模拟评委追问，训练清晰、可信、有证据的答辩表达。' },
-  assistant: { active: 'assistant', title: 'Duts项目助手', subtitle: '基于当前项目资料进行连续对话与方案协作。' },
-  mcp: { active: 'mcp', title: 'MCP 开放集成', subtitle: '让 Claude、Cursor 等 AI 客户端直接调用 ProjectLens 评审能力。' },
+  coach: { active: 'coach', title: '长者模拟走查', subtitle: '让 AI 代入老年用户，亲身走一遍你的页面。' },
+  assistant: { active: 'assistant', title: 'Duts适老化助手', subtitle: '基于适老化规范与页面实测数据，连续解答整改问题。' },
+  mcp: { active: 'mcp', title: 'MCP 开放集成', subtitle: '让 Claude、Cursor 等 AI 客户端直接调用 AgeLens 适老化评审能力。' },
   api: { active: 'api', title: 'API 开放接口', subtitle: '通过 REST 与 SSE 接口把评审能力集成到你的系统。' },
 }[page.value]))
 

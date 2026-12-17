@@ -19,14 +19,15 @@ const stageMeta: Array<{ key: StageName; label: string }> = [
   { key: 'verify', label: '校验' },
 ]
 const toolMeta: Record<string, { label: string; icon: unknown }> = {
-  search_materials: { label: '检索项目材料', icon: FileSearch },
+  search_materials: { label: '检索规范与实测', icon: FileSearch },
   inspect_github_repo: { label: '核查 GitHub 仓库', icon: Github },
   check_demo_site: { label: '访问在线演示', icon: Globe },
-  analyze_tech_signals: { label: '技术信号分析', icon: BrainCircuit },
+  measure_page: { label: '实测页面指标', icon: BrainCircuit },
+  analyze_age_signals: { label: '适老化信号分析', icon: BrainCircuit },
   review_screenshots: { label: '多模态截图评审', icon: Image },
   record_dimension_score: { label: '记录维度评分', icon: PenLine },
 }
-const dimensionLabel: Record<string, string> = { aiDepth: 'AI技术深度', innovation: '创新性', engineering: '前端工程', practicality: '实用性', experience: '用户体验', value: '社会价值' }
+const dimensionLabel: Record<string, string> = { perceivable: '可感知性', operable: '可操作性', understandable: '可理解性', assistive: '辅助技术兼容', noInducement: '无诱导与广告', safety: '安全与隐私' }
 
 const thoughtsOpen = ref(true)
 const expanded = ref<string | null>(null)
@@ -154,17 +155,17 @@ watch(() => props.state.calls.length + props.state.thoughts.length, async () => 
 @keyframes trace-in { from { opacity: 0; transform: translateX(18px) scale(0.98); } }
 .trace-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
 .trace-title { display: flex; gap: 10px; align-items: center; }
-.trace-title strong { display: block; font-size: 14px; color: #0f172a; }
+.trace-title strong { display: block; font-size: 14px; color: #224f44; }
 .trace-title small { color: #64748b; font-size: 12px; }
-.trace-badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; color: #fff; background: linear-gradient(135deg, #6366f1, #06b6d4); }
+.trace-badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; color: #fff; background: linear-gradient(135deg, #6ee6c9, #06b6d4); }
 .trace-badge.live { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.16); } }
 .trace-close { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; color: #64748b; background: transparent; cursor: pointer; }
-.trace-close:hover { background: #f1f5f9; }
+.trace-close:hover { background: #e4f2ee; }
 .trace-stages { display: flex; gap: 4px; margin: 0; padding: 0 16px 12px; list-style: none; border-bottom: 1px solid #eef1f5; }
 .trace-stages li { white-space: nowrap; position: relative; display: flex; flex: 1; flex-direction: column; gap: 4px; align-items: center; padding-top: 2px; color: #94a3b8; font-size: 11px; text-align: center; }
 .trace-stages li i { width: 14px; height: 14px; border: 2px solid #cbd5e1; border-radius: 50%; }
-.trace-stages li.running { color: #4f46e5; font-weight: 600; }
+.trace-stages li.running { color: #28b895; font-weight: 600; }
 .trace-stages li.done { color: #059669; }
 .trace-stages li small { display: none; }
 .trace-body { flex: 1; overflow-y: auto; padding: 12px 16px 18px; scroll-behavior: smooth; }
@@ -175,37 +176,37 @@ h4 { display: flex; gap: 6px; align-items: center; margin: 4px 0 8px; color: #33
 .trace-calls { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .trace-call { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 9px 10px; border: 1px solid #eef1f5; border-radius: 12px; text-align: left; background: #fff; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
 .trace-call:disabled { cursor: default; }
-.trace-call:not(:disabled):hover { border-color: #c7d2fe; box-shadow: 0 4px 14px -8px rgba(79, 70, 229, 0.4); }
-.trace-call-icon { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: #4f46e5; background: #eef2ff; }
+.trace-call:not(:disabled):hover { border-color: #cbfaef; box-shadow: 0 4px 14px -8px rgba(79, 70, 229, 0.4); }
+.trace-call-icon { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: #28b895; background: #e2f3ef; }
 .pending .trace-call-icon { animation: pulse 1.2s infinite; }
 .failed .trace-call-icon { color: #dc2626; background: #fef2f2; }
 .trace-call-main { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; }
-.trace-call-main b { color: #0f172a; font-size: 12.5px; }
+.trace-call-main b { color: #224f44; font-size: 12.5px; }
 .trace-call-main small { overflow: hidden; color: #64748b; font-size: 11.5px; white-space: nowrap; text-overflow: ellipsis; }
 .trace-call-main em { color: #059669; font-size: 11.5px; font-style: normal; }
 .failed .trace-call-main em { color: #dc2626; }
 .trace-call time { color: #94a3b8; font-size: 11px; font-variant-numeric: tabular-nums; }
 .trace-call svg.open, .trace-thoughts svg.open { transform: rotate(180deg); }
-.trace-hits { margin: 4px 0 2px 36px; padding: 8px 10px; border-radius: 10px; background: #f8fafc; font-size: 11.5px; }
+.trace-hits { margin: 4px 0 2px 36px; padding: 8px 10px; border-radius: 10px; background: #e4f2ee; font-size: 11.5px; }
 .trace-hits div + div { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; }
-.trace-hits b { margin-right: 6px; color: #4f46e5; }
+.trace-hits b { margin-right: 6px; color: #28b895; }
 .trace-hits em { float: right; color: #94a3b8; font-style: normal; }
 .trace-hits p { margin: 3px 0 0; color: #475569; line-height: 1.5; }
 .trace-thoughts button { display: flex; gap: 6px; align-items: center; padding: 0; border: 0; color: #334155; font-size: 12px; font-weight: 600; background: none; cursor: pointer; }
-.trace-thoughts pre { max-height: 160px; margin: 8px 0 0; padding: 10px 12px; overflow: auto; border-left: 2px solid #c7d2fe; border-radius: 0 10px 10px 0; color: #64748b; font: 12px/1.65 inherit; white-space: pre-wrap; background: #f8fafc; }
-.caret { display: inline-block; width: 6px; height: 13px; margin-left: 2px; vertical-align: -2px; background: #6366f1; animation: blink 1s steps(2) infinite; }
+.trace-thoughts pre { max-height: 160px; margin: 8px 0 0; padding: 10px 12px; overflow: auto; border-left: 2px solid #cbfaef; border-radius: 0 10px 10px 0; color: #64748b; font: 12px/1.65 inherit; white-space: pre-wrap; background: #e4f2ee; }
+.caret { display: inline-block; width: 6px; height: 13px; margin-left: 2px; vertical-align: -2px; background: #6ee6c9; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.trace-drafting { display: flex; gap: 8px; align-items: center; padding: 9px 12px; border-radius: 10px; color: #4f46e5; font-size: 12px; background: #eef2ff; }
+.trace-drafting { display: flex; gap: 8px; align-items: center; padding: 9px 12px; border-radius: 10px; color: #28b895; font-size: 12px; background: #e2f3ef; }
 .trace-alert { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding: 9px 12px; border-radius: 10px; font-size: 12px; line-height: 1.5; }
 .trace-alert.warning { color: #92400e; background: #fffbeb; }
-.trace-alert.info { color: #0369a1; background: #f0f9ff; }
+.trace-alert.info { color: #0b7058; background: #e2f3ef; }
 .trace-alert.error { color: #b91c1c; background: #fef2f2; }
 .trace-result { margin-top: 12px; animation: trace-in 0.4s ease; }
-.trace-score { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 14px; background: linear-gradient(135deg, #f5f7ff, #f0fdfa); }
-.score-ring { --score: 0deg; position: relative; display: grid; flex: none; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: conic-gradient(#6366f1 var(--score), #e2e8f0 0); transition: --score 1s; }
+.trace-score { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 14px; background: linear-gradient(135deg, #e2f3ef, #f0fdfa); }
+.score-ring { --score: 0deg; position: relative; display: grid; flex: none; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: conic-gradient(#6ee6c9 var(--score), #e2e8f0 0); transition: --score 1s; }
 .score-ring::before { position: absolute; inset: 7px; border-radius: 50%; background: #fff; content: ''; }
 .score-ring span, .score-ring small { position: relative; }
-.score-ring span { margin-top: 8px; color: #0f172a; font-size: 22px; font-weight: 700; line-height: 1; }
+.score-ring span { margin-top: 8px; color: #224f44; font-size: 22px; font-weight: 700; line-height: 1; }
 .score-ring small { margin-top: -18px; color: #94a3b8; font-size: 10px; }
 .trace-guard { display: flex; flex: 1; flex-direction: column; gap: 5px; font-size: 12px; }
 .trace-guard strong { display: flex; gap: 5px; align-items: center; color: #047857; }
@@ -217,7 +218,7 @@ h4 { display: flex; gap: 6px; align-items: center; margin: 4px 0 8px; color: #33
 .trace-dims li { display: grid; grid-template-columns: 128px 1fr 28px; gap: 8px; align-items: center; font-size: 12px; color: #334155; }
 .trace-dims small { margin-left: 4px; color: #94a3b8; }
 .trace-dims b { text-align: right; font-variant-numeric: tabular-nums; }
-.dim-bar i { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
+.dim-bar i { background: linear-gradient(90deg, #6ee6c9, #eaa268); }
 .dim-bar i.low { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
 .trace-evidence { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .trace-evidence li { display: flex; gap: 8px; color: #059669; font-size: 12px; }

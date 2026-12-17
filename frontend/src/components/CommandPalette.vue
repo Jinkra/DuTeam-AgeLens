@@ -26,10 +26,10 @@ const commands = computed<Command[]>(() => {
     { id: 'tools', group: '导航', label: '工具中心', icon: LayoutGrid, keywords: 'home gongju', run: go('tools') },
     { id: 'projects', group: '导航', label: '项目空间', icon: FolderKanban, keywords: 'xiangmu project', run: go('projects') },
     { id: 'workflow', group: '导航', label: '工作流工作台', icon: Workflow, keywords: 'gongzuoliu flow agent', run: go({ page: 'workflow', selectProject: true }) },
-    { id: 'review', group: '导航', label: '项目智能评审', icon: Blocks, keywords: 'pingshen review', run: go({ page: 'review', selectProject: true }) },
+    { id: 'review', group: '导航', label: '适老化智能评审', icon: Blocks, keywords: 'pingshen review', run: go({ page: 'review', selectProject: true }) },
     { id: 'analysis', group: '导航', label: '迭代效果分析', icon: TrendingUp, keywords: 'diedai analysis', run: go({ page: 'analysis', selectProject: true }) },
-    { id: 'coach', group: '导航', label: 'AI 答辩教练', icon: Bot, keywords: 'dabian coach', run: go({ page: 'coach', selectProject: true }) },
-    { id: 'assistant', group: '导航', label: 'Duts 项目助手', icon: MessageCircleMore, keywords: 'zhushou chat assistant', run: go({ page: 'assistant', selectProject: true }) },
+    { id: 'coach', group: '导航', label: '长者模拟走查', icon: Bot, keywords: 'zhangzhe elder moni', run: go({ page: 'coach', selectProject: true }) },
+    { id: 'assistant', group: '导航', label: 'Duts 适老化助手', icon: MessageCircleMore, keywords: 'zhushou chat assistant', run: go({ page: 'assistant', selectProject: true }) },
     { id: 'mcp', group: '接口协议', label: 'MCP 开放集成', icon: Plug, keywords: 'mcp jicheng claude cursor', run: go('mcp') },
     { id: 'api', group: '接口协议', label: 'API 开放接口', icon: Code2, keywords: 'api jiekou rest kaifang', run: go('api') },
     { id: 'membership', group: '导航', label: '会员中心', icon: Crown, keywords: 'huiyuan plan', run: go('membership') },
@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
 .palette { display: flex; flex-direction: column; width: min(620px, 100%); max-height: 70vh; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 18px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 40px 100px -30px rgba(12, 15, 29, 0.55); }
 .palette-search { display: flex; gap: 12px; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--line); color: var(--subtle); }
 .palette-search input { flex: 1; min-width: 0; padding: 0; border: 0 !important; color: var(--ink); font-size: 16px; background: none; box-shadow: none !important; }
-kbd { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; color: var(--muted); font: 600 10.5px/1 ui-monospace, Menlo, monospace; background: #fafbfd; }
+kbd { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; color: var(--muted); font: 600 10.5px/1 ui-monospace, Menlo, monospace; background: #e3f2ee; }
 .palette-list { flex: 1; overflow-y: auto; padding: 8px; }
 .palette-list p { margin: 10px 10px 6px; color: var(--subtle); font-size: 11.5px; font-weight: 650; letter-spacing: 0.04em; }
 .palette-list button { display: flex; gap: 12px; align-items: center; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; color: var(--ink-2); text-align: left; background: none; cursor: pointer; }
