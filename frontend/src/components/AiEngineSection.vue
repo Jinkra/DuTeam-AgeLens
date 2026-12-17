@@ -28,7 +28,7 @@ const abilities = [
           <p class="kicker">AI ENGINE</p>
           <h2>每一个分数，都能追溯到原文</h2>
         </div>
-        <p>ProjectLens 的评审由一个会规划、会用工具、会自我校验的 Agent 完成，而不是一次性把材料丢给大模型。</p>
+        <p>AgeLens 的评审由一个会规划、会实测页面、会对照规范、会自我校验的 Agent 完成，而不是一次性把网页丢给大模型。</p>
       </div>
       <ol class="engine-pipeline" aria-label="评审 Agent 执行流水线">
         <li v-for="item in pipeline" :key="item.step">
@@ -49,20 +49,20 @@ const abilities = [
 </template>
 
 <style scoped>
-.ai-engine { padding: 96px 0; background: radial-gradient(1200px 400px at 80% 0%, rgba(79, 107, 255, 0.08), transparent 70%), #fbfcff; border-block: 1px solid var(--line); }
+.ai-engine { padding: 96px 0; background: radial-gradient(1200px 400px at 80% 0%, rgba(11, 115, 96, 0.08), transparent 70%), #e2f3ef; border-block: 1px solid var(--line); }
 .engine-pipeline { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 40px 0 28px; padding: 0; list-style: none; counter-reset: step; }
 .engine-pipeline::before { position: absolute; top: 22px; left: 6%; right: 6%; height: 2px; background: linear-gradient(90deg, var(--blue), var(--teal)); opacity: 0.35; content: ''; }
 .engine-pipeline li { position: relative; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 0 4px; }
-.engine-pipeline b { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border: 1px solid #dfe5ff; border-radius: 14px; color: var(--blue); font: 700 13px/1 Consolas, monospace; background: #fff; box-shadow: 0 8px 20px -12px rgba(79, 107, 255, 0.6); transition: transform 0.25s; }
+.engine-pipeline b { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border: 1px solid #e2f3ef; border-radius: 14px; color: var(--blue); font: 700 13px/1 Consolas, monospace; background: #fff; box-shadow: 0 8px 20px -12px rgba(11, 115, 96, 0.6); transition: transform 0.25s; }
 .engine-pipeline li:hover b { transform: translateY(-3px); }
 .engine-pipeline strong { color: var(--ink); font-size: 15px; }
 .engine-pipeline span { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .engine-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .engine-grid article { padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: #fff; transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s; }
-.engine-grid article:hover { border-color: #cdd6ff; box-shadow: 0 18px 40px -24px rgba(30, 39, 65, 0.35); transform: translateY(-2px); }
-.engine-grid i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: var(--blue); background: #eef1ff; }
+.engine-grid article:hover { border-color: #dbf1ec; box-shadow: 0 18px 40px -24px rgba(30, 39, 65, 0.35); transform: translateY(-2px); }
+.engine-grid i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: var(--blue); background: #ecf7f4; }
 .engine-grid article:nth-child(3n + 2) i { color: var(--teal); background: #e7f7f4; }
-.engine-grid article:nth-child(3n) i { color: var(--violet); background: #f1edfd; }
+.engine-grid article:nth-child(3n) i { color: var(--violet); background: #f9f5f1; }
 .engine-grid h3 { margin: 16px 0 8px; color: var(--ink); font-size: 16px; }
 .engine-grid p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.75; }
 @media (max-width: 960px) {

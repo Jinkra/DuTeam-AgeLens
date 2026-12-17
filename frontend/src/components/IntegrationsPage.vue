@@ -54,12 +54,13 @@ const activeClient = ref('claude-code')
 const client = computed(() => clients.value.find((item) => item.id === activeClient.value) || clients.value[0])
 const mcpTools = [
   { name: 'list_projects', desc: '列出你账号下的项目和最近一次评审分数。', params: '无' },
-  { name: 'review_project', desc: '按竞赛六维标准评审项目，返回总分、维度评分和经过核验的证据。计入账户用量。', params: 'project_id?: string · text?: string · name?: string' },
-  { name: 'search_project', desc: '在项目材料中做混合检索，返回最相关的原文片段。', params: 'query: string · project_id?: string · text?: string' },
+  { name: 'review_project', desc: '按适老化六维标准评审网站，返回总分、维度评分、规范依据与页面实测证据。计入账户用量。', params: 'project_id?: string · text?: string · name?: string' },
+  { name: 'search_project', desc: '在规范要点、页面实测与说明材料中做混合检索，返回最相关的原文片段。', params: 'query: string · project_id?: string · text?: string' },
+  { name: 'measure_page', desc: '实测网页的适老化客观指标（字号、对比度、缩放、替代文本、关怀版入口、诱导与弹窗等），不消耗模型用量。', params: 'url: string' },
   { name: 'inspect_github_repo', desc: '读取公开 GitHub 仓库的提交数、语言、测试与 CI 等工程信号。', params: 'url: string' },
   { name: 'check_demo_site', desc: '检测在线演示地址是否可访问以及响应耗时。', params: 'url: string' },
 ]
-const prompts = ['列出我在 ProjectLens 里的项目', '用 ProjectLens 评审我的「项目名」，告诉我最该先改哪三处', '在 ProjectLens 里检索我的项目材料中关于 RAG 的描述']
+const prompts = ['用 AgeLens 实测 https://www.example.com 的适老化指标', '用 AgeLens 评审我的「项目名」，告诉我老人最难用的三处', '列出我在 AgeLens 里的被测网站']
 /* ---------- API ---------- */
 const token = computed(() => localStorage.getItem('projectlens_token') || '')
 const showToken = ref(false)
@@ -80,7 +81,8 @@ const groups: Array<{ name: string; items: Endpoint[] }> = [
   ] },
   { name: '项目助手', items: [
     { method: 'POST', path: '/assistant/stream', desc: 'RAG 检索 + 流式回答，返回 [C#] 引用；不传 context 时自动读取该项目已保存的材料与最近评审', body: '{ "project": { "id": "…" }, "question": "项目的创新点是什么？", "context": { "materials": [{ "name": "README.md", "content": "（可选，覆盖已保存材料）" }] } }', sse: true },
-    { method: 'POST', path: '/projects/:id/defense/analyze', desc: '答辩教练：分析回答的结构、证据与可信度', body: '{ "question": "…", "answer": "…" }' },
+    { method: 'POST', path: '/projects/:id/defense/analyze', desc: '长者模拟走查：AI 代入老年用户完成任务并说出卡点', body: '{ "persona": "presbyopia", "task": "…" }' },
+    { method: 'POST', path: '/projects/:id/defense/analyze', desc: '（兼容保留）回答分析', body: '{ "question": "…", "answer": "…" }' },
   ] },
   { name: '账户', items: [
     { method: 'GET', path: '/subscription', desc: '当前套餐与三个滚动窗口的用量', tryable: true },
@@ -124,7 +126,7 @@ const sseEvents = ['stage', 'plan', 'tool_call', 'tool_result', 'thought', 'draf
           <p class="kicker">MODEL CONTEXT PROTOCOL</p>
           <h2>MCP 开放集成 <em :class="mcp.connected ? 'on' : 'off'"><i></i>{{ mcp.connected ? '已接入' : '未接入' }}</em></h2>
           <p v-if="mcp.connected">客户端 <b>{{ mcp.client }}</b> · 最近活跃 {{ timeText(mcp.lastSeen) }} · 累计 {{ mcp.sessions || 0 }} 次连接、{{ mcp.calls || 0 }} 次工具调用<template v-if="mcp.lastTool"> · 最近调用 <code>{{ mcp.lastTool }}</code></template></p>
-          <p v-else>在 Claude、Cursor 等 AI 助手里接入 ProjectLens，就能直接在对话中查看项目、发起评审。无需下载源码，三步即可完成。</p>
+          <p v-else>在 Claude、Cursor 等 AI 助手里接入 AgeLens，就能直接在对话中实测网页、发起适老化评审。无需下载源码，三步即可完成。</p>
         </div>
         <button class="button button-ghost" :disabled="loading" @click="load"><RefreshCw :size="15" :class="{ spin: loading }" />刷新状态</button>
       </section>
@@ -229,13 +231,13 @@ const sseEvents = ['stage', 'plan', 'tool_call', 'tool_result', 'thought', 'draf
 .intg-status > div { flex: 1; min-width: 0; }
 .intg-status h2 { display: flex; gap: 12px; align-items: center; margin: 6px 0; font-size: 22px; letter-spacing: -0.02em; }
 .intg-status p:not(.kicker) { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
-.intg-status-icon { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border: 1px solid var(--line); border-radius: 14px; color: var(--subtle); background: #fafbfd; }
+.intg-status-icon { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border: 1px solid var(--line); border-radius: 14px; color: var(--subtle); background: #e3f2ee; }
 .intg-status.on .intg-status-icon { border-color: var(--brand-100); color: var(--brand-600); background: var(--brand-50); }
 .intg-status h2 em { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 12.5px; font-style: normal; font-weight: 650; }
 .intg-status h2 em i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .intg-status h2 em.on { color: #047857; background: #ecfdf5; }
 .intg-status h2 em.on i { animation: intg-pulse 1.6s infinite; }
-.intg-status h2 em.off { color: #64748b; background: #f1f5f9; }
+.intg-status h2 em.off { color: #64748b; background: #e4f2ee; }
 @keyframes intg-pulse { 50% { opacity: 0.3; } }
 code { padding: 1px 6px; border-radius: 6px; color: var(--brand-700); font-size: 12.5px; background: var(--brand-50); }
 .intg-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; }
@@ -247,7 +249,7 @@ code { padding: 1px 6px; border-radius: 6px; color: var(--brand-700); font-size:
 .intg-tabs button { padding: 6px 12px; border: 0; border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 600; background: none; cursor: pointer; }
 .intg-tabs button.active { color: var(--ink); background: #fff; box-shadow: var(--shadow-xs); }
 .intg-file { display: block; margin: 12px 0 8px; color: var(--subtle); font-size: 12px; }
-.intg-code { margin: 0 0 12px; padding: 14px; overflow-x: auto; border-radius: 12px; color: #e6e8f5; font-size: 12.5px; line-height: 1.6; background: #12152a; }
+.intg-code { margin: 0 0 12px; padding: 14px; overflow-x: auto; border-radius: 12px; color: #e3f2ee; font-size: 12.5px; line-height: 1.6; background: #254b42; }
 .intg-code code { padding: 0; color: inherit; background: none; }
 .intg-tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .intg-tools > div { padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
@@ -262,10 +264,10 @@ code { padding: 1px 6px; border-radius: 6px; color: var(--brand-700); font-size:
 .intg-endpoints article { border-top: 1px solid var(--line); }
 .intg-endpoints article:first-of-type { border-top: 0; }
 .intg-ep-head { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 4px; border: 0; text-align: left; background: none; cursor: pointer; }
-.intg-ep-head:hover { background: #fafbff; }
+.intg-ep-head:hover { background: #fffdf9; }
 .intg-ep-head b { flex: none; width: 58px; padding: 3px 0; border-radius: 6px; font: 700 11px ui-monospace, Menlo, monospace; text-align: center; }
 .intg-ep-head b.get { color: #047857; background: #ecfdf5; }
-.intg-ep-head b.post { color: #4338ca; background: #eef2ff; }
+.intg-ep-head b.post { color: #31907a; background: #e2f3ef; }
 .intg-ep-head b.put { color: #b45309; background: #fffbeb; }
 .intg-ep-head b.delete { color: #b91c1c; background: #fef2f2; }
 .intg-ep-head > code { flex: none; }
@@ -297,8 +299,8 @@ code { padding: 1px 6px; border-radius: 6px; color: var(--brand-700); font-size:
 .intg-step .intg-file { margin: 0; }
 .intg-step .button { justify-self: start; min-height: 34px; font-size: 13px; }
 .kv { display: grid; gap: 8px; }
-.kv-field { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 6px 0 14px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: var(--surface-2, #f8fafc); }
-.kv-field code { flex: 1; min-width: 0; overflow: hidden; padding: 0; color: var(--ink, #0f172a); font: 500 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; background: none; }
+.kv-field { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 6px 0 14px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: var(--surface-2, #e4f2ee); }
+.kv-field code { flex: 1; min-width: 0; overflow: hidden; padding: 0; color: var(--ink, #224f44); font: 500 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; background: none; }
 .kv-new .kv-field { border-color: var(--brand-100); background: var(--brand-50); color: var(--brand-600); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-50) 70%, transparent); }
 .kv-copy { display: inline-flex; flex: none; gap: 5px; align-items: center; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; color: #fff; font-size: 12.5px; background: var(--brand-600); cursor: pointer; }
 .kv-copy:hover { filter: brightness(1.08); }

@@ -7,8 +7,8 @@ import { activeProjectKey, loadAccountProjects, saveAccountProjects } from '../p
 const props = defineProps({ user: Object, kind: { type: String, required: true }, embedded: Boolean })
 const emit = defineEmits(['navigate', 'logout'])
 const isWorkflow = computed(() => props.kind === 'workflow')
-const pageTitle = computed(() => isWorkflow.value ? '工作流项目' : '评审项目')
-const pageSubtitle = computed(() => isWorkflow.value ? '管理自动化工作流并继续编排。' : '管理参赛项目并继续评审。')
+const pageTitle = computed(() => isWorkflow.value ? '工作流项目' : '被测项目')
+const pageSubtitle = computed(() => isWorkflow.value ? '管理自动化工作流并继续编排。' : '管理被测网站并继续评审。')
 const editorPage = computed(() => props.kind)
 const editing = ref(null)
 

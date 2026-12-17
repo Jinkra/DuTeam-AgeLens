@@ -44,7 +44,7 @@ const chatKey = computed(
 const initialMessage = {
   id: "welcome",
   role: "assistant",
-  content: `我是Duts项目助手。我已经连接「${props.project?.name || "当前项目"}」，可以基于项目简介、材料索引和工作流配置协助分析、改进与准备答辩。`,
+  content: `我是Duts适老化助手。我已经连接「${props.project?.name || "当前项目"}」，可以基于适老化规范要点、页面实测报告和说明材料，回答整改怎么做、依据哪条规范。`,
   citations: [],
 };
 const messages = ref(loadMessages());
@@ -83,9 +83,9 @@ let elapsedTimer = null;
 const quickPrompts = [
   { icon: FileText, text: "总结最近一次工作流分析报告" },
   { icon: Lightbulb, text: "找出当前项目最需要改进的三点" },
-  { icon: MessageSquareText, text: "模拟评委追问并组织回答" },
+  { icon: MessageSquareText, text: "按规范逐条给出整改方案" },
 ];
-const modes = ["项目问答", "材料分析", "答辩准备"];
+const modes = ["整改问答", "规范查询", "整改方案"];
 const efforts = [
   { name: "快速响应", multiplier: 1, description: "优先速度，适合简单问答" },
   { name: "标准推理", multiplier: 2, description: "平衡速度与分析深度" },
@@ -339,7 +339,7 @@ onBeforeUnmount(() => {
         <header class="dx-topbar">
           <div class="dx-title">
             <span class="dx-logo"><Terminal :size="15" /></span>
-            <strong>Duts</strong><em>项目助手</em>
+            <strong>Duts</strong><em>适老化助手</em>
             <span class="dx-sep">/</span>
             <span class="dx-project">{{ project?.name || "当前项目" }}</span>
             <span class="dx-status" :class="{ busy: sending }"><i></i>{{ sending ? "运行中" : "就绪" }}</span>
@@ -355,7 +355,7 @@ onBeforeUnmount(() => {
             <section v-if="messages.length === 1" class="dx-hero">
               <span class="dx-hero-mark"><Sparkles :size="20" /></span>
               <h1>今天想推进「{{ project?.name || "当前项目" }}」的哪一步？</h1>
-              <p>Duts 会先在项目知识库中混合检索，再基于命中的原文片段回答，每个结论都带 <code>[C#]</code> 引用。</p>
+              <p>Duts 会先在适老化规范与页面实测知识库中混合检索，再基于命中的原文片段回答，每个结论都带 <code>[C#]</code> 引用。</p>
               <div class="dx-prompts">
                 <button v-for="prompt in quickPrompts" :key="prompt.text" @click="sendMessage(prompt.text)">
                   <component :is="prompt.icon" :size="15" /><span>{{ prompt.text }}</span><ArrowUp :size="13" class="dx-go" />
@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
               </template>
               <template v-else-if="menu === 'mode'">
                 <button v-for="item in modes" :key="item" @click="mode = item; menu = ''">
-                  <span><strong>{{ item }}</strong><small>{{ item === "项目问答" ? "围绕项目上下文回答" : item === "材料分析" ? "重点检索材料与证据" : "以评委视角准备表达" }}</small></span><Check v-if="mode === item" :size="14" />
+                  <span><strong>{{ item }}</strong><small>{{ item === "项目问答" ? "围绕被测页面回答" : item === "规范查询" ? "重点检索规范要点与依据" : "输出可落地的整改步骤" }}</small></span><Check v-if="mode === item" :size="14" />
                 </button>
               </template>
               <template v-else>
@@ -424,7 +424,7 @@ onBeforeUnmount(() => {
             <div v-if="attachments.length" class="dx-files dx-pending">
               <span v-for="file in attachments" :key="file"><FileText :size="12" />{{ file }}<button title="移除附件" @click.stop="attachments = attachments.filter((item) => item !== file)"><X :size="11" /></button></span>
             </div>
-            <textarea v-model="input" rows="2" maxlength="2000" placeholder="向 Duts 提问：方案、技术路径、评审改进或答辩准备…" @keydown.enter.exact.prevent="sendMessage()"></textarea>
+            <textarea v-model="input" rows="2" maxlength="2000" placeholder="向 Duts 提问：字号怎么改、哪些弹窗要去掉、关怀版入口放哪…" @keydown.enter.exact.prevent="sendMessage()"></textarea>
             <div class="dx-bar">
               <button class="dx-icon" title="添加文件和上下文" @click.stop="menu = menu === 'add' ? '' : 'add'"><Plus :size="16" /></button>
               <button class="dx-chip" @click.stop="menu = menu === 'mode' ? '' : 'mode'">{{ mode }}<ChevronDown :size="12" /></button>
@@ -479,10 +479,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.message-markdown.streaming > :last-child::after { display: inline-block; width: 7px; height: 15px; margin-left: 3px; vertical-align: -2px; border-radius: 2px; background: #6366f1; content: ""; animation: caret-blink 1s steps(2) infinite; }
+.message-markdown.streaming > :last-child::after { display: inline-block; width: 7px; height: 15px; margin-left: 3px; vertical-align: -2px; border-radius: 2px; background: #6ee6c9; content: ""; animation: caret-blink 1s steps(2) infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
 .message-speak { display: inline-flex; gap: 4px; align-items: center; margin-left: 10px; padding: 2px 8px; border: 1px solid #e2e8f0; border-radius: 99px; color: #64748b; font-size: 12px; background: #fff; cursor: pointer; transition: all 0.2s; }
-.message-speak:hover, .message-speak.active { border-color: #c7d2fe; color: #4f46e5; background: #eef2ff; }
+.message-speak:hover, .message-speak.active { border-color: #cbfaef; color: #28b895; background: #e2f3ef; }
 .voice-button.listening { color: #fff !important; background: #ef4444 !important; animation: voice-pulse 1.2s ease-in-out infinite; }
 @keyframes voice-pulse { 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18); } }
 @media (prefers-reduced-motion: reduce) { .message-markdown.streaming > :last-child::after, .voice-button.listening { animation: none; } }
@@ -500,30 +500,30 @@ onBeforeUnmount(() => {
 .dx-project { overflow: hidden; max-width: 260px; color: #374151; text-overflow: ellipsis; white-space: nowrap; }
 .dx-status { display: inline-flex; gap: 6px; align-items: center; margin-left: 4px; padding: 2px 9px; border: 1px solid #e5e7eb; border-radius: 999px; color: #4b5563; font-size: 11.5px; }
 .dx-status i { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
-.dx-status.busy i { background: #6366f1; animation: dx-pulse 1s ease-in-out infinite; }
+.dx-status.busy i { background: #6ee6c9; animation: dx-pulse 1s ease-in-out infinite; }
 @keyframes dx-pulse { 50% { opacity: .3; } }
 .dx-actions { display: flex; gap: 6px; }
 .dx-ghost { display: inline-flex; gap: 6px; align-items: center; height: 30px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; color: #4b5563; font-size: 12.5px; background: none; cursor: pointer; }
-.dx-ghost:hover, .dx-ghost.on { border-color: #e5e7eb; color: #111827; background: #f6f7f9; }
+.dx-ghost:hover, .dx-ghost.on { border-color: #e5e7eb; color: #254b42; background: #f6f7f9; }
 .dx-scroll { flex: 1; overflow-y: auto; min-height: 0; }
 .dx-column { display: grid; gap: 22px; max-width: 780px; margin: 0 auto; padding: 32px 28px 24px; }
 .dx-hero { padding: 7vh 0 8px; text-align: left; }
-.dx-hero-mark { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 18px; border-radius: 11px; color: #fff; background: linear-gradient(135deg, #111827, #4f46e5); box-shadow: 0 10px 24px rgba(79,70,229,.25); }
+.dx-hero-mark { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 18px; border-radius: 11px; color: #fff; background: linear-gradient(135deg, #254b42, #28b895); box-shadow: 0 10px 24px rgba(79,70,229,.25); }
 .dx-hero h1 { margin: 0 0 10px; color: #0f1115; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .dx-hero p { margin: 0 0 22px; color: #6b7280; font-size: 14px; line-height: 1.7; }
-.dx-hero code, .dx-md code { padding: 1px 5px; border-radius: 5px; color: #4338ca; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #eef2ff; }
+.dx-hero code, .dx-md code { padding: 1px 5px; border-radius: 5px; color: #31907a; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #e2f3ef; }
 .dx-prompts { display: grid; gap: 8px; }
 .dx-prompts button { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #e8eaef; border-radius: 12px; color: #1f2937; font-size: 13.5px; text-align: left; background: #fff; cursor: pointer; transition: all .18s ease; }
-.dx-prompts button > svg:first-child { color: #6366f1; }
+.dx-prompts button > svg:first-child { color: #6ee6c9; }
 .dx-prompts button span { flex: 1; }
 .dx-prompts .dx-go { color: #9ca3af; opacity: 0; transition: opacity .18s; }
-.dx-prompts button:hover { border-color: #c7d2fe; background: #fafaff; }
+.dx-prompts button:hover { border-color: #cbfaef; background: #e2f3ef; }
 .dx-prompts button:hover .dx-go { opacity: 1; }
 .dx-turn { min-width: 0; }
 .dx-user { display: flex; justify-content: flex-end; }
 .dx-user-bubble { max-width: 82%; padding: 10px 14px; border: 1px solid #eceef3; border-radius: 14px 14px 4px 14px; background: #f6f7f9; }
-.dx-user-bubble p { margin: 0; color: #111827; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
-.dx-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; color: #111827; font-size: 13px; }
+.dx-user-bubble p { margin: 0; color: #254b42; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+.dx-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; color: #254b42; font-size: 13px; }
 .dx-avatar { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: #fff; background: #0f1115; }
 .dx-meta time { color: #9ca3af; font-size: 12px; }
 .dx-md { color: #1f2937; font-size: 14.5px; line-height: 1.8; }
@@ -537,10 +537,10 @@ onBeforeUnmount(() => {
 .dx-md th { background: #f9fafb; }
 .dx-cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .dx-cites span { display: inline-flex; gap: 6px; align-items: center; max-width: 100%; padding: 3px 9px; border: 1px solid #e5e7eb; border-radius: 7px; color: #4b5563; font-size: 12px; background: #fafafa; }
-.dx-cites b { color: #4338ca; font: 600 11.5px ui-monospace, Menlo, Consolas, monospace; }
+.dx-cites b { color: #31907a; font: 600 11.5px ui-monospace, Menlo, Consolas, monospace; }
 .dx-tools { display: flex; gap: 4px; margin-top: 8px; }
 .dx-tools button { display: inline-flex; gap: 5px; align-items: center; height: 26px; padding: 0 8px; border: 0; border-radius: 7px; color: #6b7280; font-size: 12px; background: none; cursor: pointer; }
-.dx-tools button:hover, .dx-tools button.active { color: #111827; background: #f3f4f6; }
+.dx-tools button:hover, .dx-tools button.active { color: #254b42; background: #f3f4f6; }
 .dx-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .dx-files span { display: inline-flex; gap: 5px; align-items: center; padding: 3px 8px; border: 1px solid #e5e7eb; border-radius: 7px; color: #374151; font-size: 12px; background: #fff; }
 .dx-files button { display: grid; place-items: center; padding: 0; border: 0; color: #9ca3af; background: none; cursor: pointer; }
@@ -549,65 +549,65 @@ onBeforeUnmount(() => {
 .dx-activity-head time { margin-left: auto; color: #9ca3af; font: 12px ui-monospace, Menlo, Consolas, monospace; }
 .dx-activity-head svg { color: #9ca3af; transition: transform .2s; }
 .dx-activity-head svg.open { transform: rotate(180deg); }
-.dx-spinner { width: 13px; height: 13px; border: 2px solid #e0e7ff; border-top-color: #6366f1; border-radius: 50%; animation: dx-spin .8s linear infinite; }
+.dx-spinner { width: 13px; height: 13px; border: 2px solid #e2f3ef; border-top-color: #6ee6c9; border-radius: 50%; animation: dx-spin .8s linear infinite; }
 @keyframes dx-spin { to { transform: rotate(360deg); } }
 .dx-activity ol { margin: 0; padding: 0 14px 12px 36px; list-style: none; border-top: 1px dashed #eceef3; }
 .dx-activity li { display: flex; gap: 8px; align-items: center; padding-top: 8px; color: #6b7280; }
 .dx-activity li svg { color: #10b981; }
-.dx-activity li i { width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: #6366f1; animation: dx-pulse 1s ease-in-out infinite; }
+.dx-activity li i { width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: #6ee6c9; animation: dx-pulse 1s ease-in-out infinite; }
 .dx-activity li code { font: 12px ui-monospace, Menlo, Consolas, monospace; white-space: normal; }
 .dx-activity li.done code { color: #374151; }
 .dx-error { margin: 0; padding: 10px 14px; border: 1px solid #fecaca; border-radius: 10px; color: #b91c1c; font-size: 13px; background: #fef2f2; }
 .dx-composer-wrap { flex: none; width: 100%; max-width: 836px; margin: 0 auto; padding: 0 28px 14px; }
 .dx-composer { position: relative; padding: 10px 10px 8px 14px; border: 1px solid #e3e5ea; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgba(15,17,21,.07), 0 1px 2px rgba(15,17,21,.04); transition: border-color .2s, box-shadow .2s; }
-.dx-composer:focus-within { border-color: #c7d2fe; box-shadow: 0 0 0 4px rgba(99,102,241,.08), 0 10px 30px rgba(15,17,21,.07); }
-.dx-composer textarea { display: block; width: 100%; min-height: 46px; max-height: 200px; padding: 4px 2px; border: 0; outline: 0; resize: none; color: #111827; font: inherit; font-size: 14.5px; line-height: 1.6; background: none; box-shadow: none; }
+.dx-composer:focus-within { border-color: #cbfaef; box-shadow: 0 0 0 4px rgba(99,102,241,.08), 0 10px 30px rgba(15,17,21,.07); }
+.dx-composer textarea { display: block; width: 100%; min-height: 46px; max-height: 200px; padding: 4px 2px; border: 0; outline: 0; resize: none; color: #254b42; font: inherit; font-size: 14.5px; line-height: 1.6; background: none; box-shadow: none; }
 .dx-bar { display: flex; gap: 6px; align-items: center; }
 .dx-flex { flex: 1; }
 .dx-icon { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #e5e7eb; border-radius: 9px; color: #4b5563; background: #fff; cursor: pointer; }
-.dx-icon:hover { color: #111827; background: #f6f7f9; }
+.dx-icon:hover { color: #254b42; background: #f6f7f9; }
 .dx-chip { display: inline-flex; gap: 5px; align-items: center; height: 30px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 9px; color: #374151; font-size: 12.5px; background: #fff; cursor: pointer; }
 .dx-chip:hover { background: #f6f7f9; }
-.dx-chip b { padding: 0 5px; border-radius: 5px; color: #4338ca; font: 600 11px ui-monospace, Menlo, Consolas, monospace; background: #eef2ff; }
+.dx-chip b { padding: 0 5px; border-radius: 5px; color: #31907a; font: 600 11px ui-monospace, Menlo, Consolas, monospace; background: #e2f3ef; }
 .dx-hint { margin-right: 4px; color: #9ca3af; font-size: 11.5px; }
 .dx-send { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; color: #fff; background: #d1d5db; cursor: not-allowed; transition: background .18s; }
 .dx-send.on { background: #0f1115; cursor: pointer; }
-.dx-send.on:hover { background: #4f46e5; }
+.dx-send.on:hover { background: #28b895; }
 .dx-menu { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 10; display: grid; gap: 2px; width: 300px; padding: 6px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; box-shadow: 0 18px 40px rgba(15,17,21,.12); }
 .dx-menu button { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border: 0; border-radius: 8px; color: #374151; text-align: left; background: none; cursor: pointer; }
 .dx-menu button:hover { background: #f6f7f9; }
 .dx-menu button span { display: grid; flex: 1; gap: 2px; }
-.dx-menu strong { color: #111827; font-size: 13px; }
-.dx-menu strong em { color: #4338ca; font-style: normal; font-size: 11.5px; }
+.dx-menu strong { color: #254b42; font-size: 13px; }
+.dx-menu strong em { color: #31907a; font-style: normal; font-size: 11.5px; }
 .dx-menu small { color: #6b7280; font-size: 11.5px; }
-.dx-menu > button > svg:last-child { color: #4f46e5; }
+.dx-menu > button > svg:last-child { color: #28b895; }
 .dx-pending { margin: 2px 0 4px; }
 .dx-foot { margin: 8px 0 0; color: #9ca3af; font-size: 11.5px; text-align: center; }
 .dx-context { display: flex; flex-direction: column; gap: 18px; overflow-y: auto; padding: 16px 18px; border-left: 1px solid #eceef3; background: #fbfbfc; }
 .dx-context header { display: flex; align-items: center; justify-content: space-between; }
-.dx-context h3 { margin: 0; color: #111827; font-size: 13.5px; }
+.dx-context h3 { margin: 0; color: #254b42; font-size: 13.5px; }
 .dx-context header span { color: #9ca3af; font-size: 12px; }
 .dx-context h4 { margin: 0 0 8px; color: #6b7280; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; }
 .dx-ctx-project { padding: 12px; border: 1px solid #eceef3; border-radius: 12px; background: #fff; }
 .dx-ctx-project small { color: #9ca3af; font-size: 11px; }
-.dx-ctx-project strong { display: block; margin: 2px 0 6px; color: #111827; font-size: 14px; }
+.dx-ctx-project strong { display: block; margin: 2px 0 6px; color: #254b42; font-size: 14px; }
 .dx-ctx-project p { display: -webkit-box; overflow: hidden; margin: 0 0 8px; color: #6b7280; font-size: 12.5px; line-height: 1.6; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-.dx-ctx-project > span { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #4338ca; font-size: 11.5px; background: #eef2ff; }
+.dx-ctx-project > span { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #31907a; font-size: 11.5px; background: #e2f3ef; }
 .dx-sources, .dx-hits { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .dx-sources li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid #eceef3; border-radius: 10px; background: #fff; }
 .dx-sources li > span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: #4b5563; background: #f3f4f6; }
 .dx-sources li div { display: grid; flex: 1; min-width: 0; }
-.dx-sources strong { color: #111827; font-size: 12.5px; }
+.dx-sources strong { color: #254b42; font-size: 12.5px; }
 .dx-sources small { overflow: hidden; color: #6b7280; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
 .dx-sources i { width: 7px; height: 7px; border-radius: 50%; background: #d1d5db; }
 .dx-sources i.ok { background: #10b981; }
 .dx-hits li { display: flex; gap: 8px; align-items: center; color: #4b5563; font-size: 12px; }
-.dx-hits code { padding: 1px 6px; border-radius: 5px; color: #4338ca; font: 600 11px ui-monospace, Menlo, Consolas, monospace; background: #eef2ff; }
+.dx-hits code { padding: 1px 6px; border-radius: 5px; color: #31907a; font: 600 11px ui-monospace, Menlo, Consolas, monospace; background: #e2f3ef; }
 .dx-hits span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dx-settings { display: grid; gap: 6px; margin: 0; }
 .dx-settings div { display: flex; justify-content: space-between; font-size: 12.5px; }
 .dx-settings dt { color: #6b7280; }
-.dx-settings dd { margin: 0; color: #111827; }
+.dx-settings dd { margin: 0; color: #254b42; }
 @media (max-width: 1100px) { .dx-shell { grid-template-columns: minmax(0, 1fr); } .dx-context { display: none; } }
 @media (max-width: 640px) { .dx-column, .dx-composer-wrap { padding-inline: 14px; } .dx-hint, .dx-project, .dx-sep { display: none; } .dx-hero h1 { font-size: 21px; } }
 </style>

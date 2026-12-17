@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * AI 能力面板：把评审 Agent 在本项目中的真实执行数据可视化，
- * 让用户（与评委）不必重新运行也能看到 Agent / RAG / 护栏 / 多模态 / 语音 / MCP 的落地情况。
+ * 让用户不必重新运行也能看到 Agent / RAG / 护栏 / 多模态 / 语音 / MCP 的落地情况。
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { ArrowUpRight, BrainCircuit, Check, Database, ImageIcon, Mic, Plug, ShieldCheck, Timer, Wrench } from 'lucide-vue-next'
@@ -86,12 +86,12 @@ const capabilities = computed(() => {
     {
       key: 'vision', icon: ImageIcon, title: '多模态评审', target: { page: 'workflow' },
       used: countOf('review_screenshots') > 0,
-      detail: countOf('review_screenshots') ? `视觉模型评审界面截图 ${countOf('review_screenshots')} 次` : '在工作流“读取项目材料”节点上传界面截图',
+      detail: countOf('review_screenshots') ? `视觉模型评审界面截图 ${countOf('review_screenshots')} 次` : '在工作流“被测页面与材料”节点上传页面截图',
     },
     {
       key: 'voice', icon: Mic, title: '语音交互', target: { page: 'assistant' },
       used: assistantUsed.value,
-      detail: '项目助手语音提问与朗读 · 答辩教练语音作答',
+      detail: '适老化助手语音提问与朗读 · 长者模拟心里话朗读',
     },
     {
       key: 'mcp', icon: Plug, title: 'MCP 开放集成', target: 'mcp',
@@ -164,7 +164,7 @@ function open(item: { key: string; target: unknown }) {
 .cap-head h2 { margin: 6px 0 4px; font-size: 20px; letter-spacing: -0.02em; }
 .cap-head p:not(.kicker) { margin: 0; color: var(--muted); font-size: 13px; }
 .cap-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0; }
-.cap-metrics div { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 2px 10px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fafbfd; }
+.cap-metrics div { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 2px 10px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #e3f2ee; }
 .cap-metrics span { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--brand-100); border-radius: 10px; color: var(--brand-600); background: var(--brand-50); }
 .cap-metrics strong { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 .cap-metrics strong small { margin-left: 2px; color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -174,7 +174,7 @@ function open(item: { key: string; target: unknown }) {
 .cap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .cap-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--line); border-radius: 14px; text-align: left; background: #fff; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s var(--ease); }
 .cap-item:hover { border-color: var(--brand-200); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
-.cap-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; color: var(--subtle); background: #fafbfd; }
+.cap-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; color: var(--subtle); background: #e3f2ee; }
 .cap-item.used .cap-icon { border-color: var(--brand-100); color: var(--brand-600); background: var(--brand-50); }
 .cap-text { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .cap-text strong { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 14px; }
@@ -184,7 +184,7 @@ function open(item: { key: string; target: unknown }) {
 .cap-text small { color: var(--muted); font-size: 12px; line-height: 1.55; }
 .cap-go { flex: none; color: var(--subtle); opacity: 0; transition: opacity 0.2s; }
 .cap-item:hover .cap-go { opacity: 1; color: var(--brand-500); }
-.cap-side { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fafbfd; }
+.cap-side { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #e3f2ee; }
 .cap-side h3 { margin: 0 0 12px; font-size: 13.5px; }
 .cap-bars { display: grid; gap: 9px; }
 .cap-bars div { display: grid; grid-template-columns: 1fr 70px 18px; gap: 8px; align-items: center; }

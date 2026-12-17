@@ -11,9 +11,9 @@ const loading = ref(true)
 const error = ref('')
 
 const planDetails = {
-  free: { name: 'Free', note: '适合轻量体验与课程项目', tone: 'free' },
-  pro: { name: 'Pro', note: '适合高频参赛与个人创作', tone: 'pro' },
-  team: { name: 'Team', note: '适合团队、实验室与课程班', tone: 'team' },
+  free: { name: 'Free', note: '适合体验与个人站点自查', tone: 'free' },
+  pro: { name: 'Pro', note: '适合独立开发者与小型网站', tone: 'pro' },
+  team: { name: 'Team', note: '适合政务、医疗与企业团队', tone: 'team' },
 }
 const currentPlan = computed(() => planDetails[membership.value?.plan] || planDetails.free)
 const usageRows = computed(() => membership.value ? [

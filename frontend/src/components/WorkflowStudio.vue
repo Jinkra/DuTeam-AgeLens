@@ -221,13 +221,13 @@ function createConfig(type) {
       providerId: "deepseek",
       reasoningLevel: "fast",
       usageMultiplier: 1,
-      rubric: "AI竞赛六维评分",
+      rubric: "适老化六维评分",
       strictness: "balanced",
     };
   return {
     ...common,
     format: "pdf",
-    exportPath: "浏览器下载目录/ProjectLens",
+    exportPath: "浏览器下载目录/AgeLens",
     includeCharts: true,
     includeEvidence: true,
   };
@@ -239,10 +239,10 @@ const nodes = ref([
     type: "workflow",
     position: { x: 40, y: 200 },
     data: {
-      label: "读取项目材料",
+      label: "被测页面与材料",
       kind: "INPUT",
       type: "input",
-      description: "Word、Excel与Markdown材料",
+      description: "被测地址、截图与说明",
       status: "idle",
       config: createConfig("input"),
     },
@@ -255,7 +255,7 @@ const nodes = ref([
       label: "材料结构化",
       kind: "PARSER",
       type: "process",
-      description: "提取目标、技术与创新点",
+      description: "提取页面结构与适老化信号",
       status: "idle",
       config: createConfig("process"),
     },
@@ -265,10 +265,10 @@ const nodes = ref([
     type: "workflow",
     position: { x: 300, y: 345 },
     data: {
-      label: "检索评分标准",
+      label: "检索适老化规范",
       kind: "KNOWLEDGE",
       type: "knowledge",
-      description: "竞赛规则与历史样例",
+      description: "适老化规范要点",
       status: "idle",
       config: createConfig("knowledge"),
     },
@@ -278,10 +278,10 @@ const nodes = ref([
     type: "workflow",
     position: { x: 575, y: 200 },
     data: {
-      label: "AI评审Agent",
+      label: "适老化评审Agent",
       kind: "AGENT",
       type: "agent",
-      description: "规划、评分与证据核验",
+      description: "实测、对照规范、证据核验",
       status: "idle",
       config: createConfig("agent"),
     },
@@ -294,7 +294,7 @@ const nodes = ref([
       label: "生成评审报告",
       kind: "OUTPUT",
       type: "output",
-      description: "评分、风险与改进任务",
+      description: "评分、卡点与整改任务",
       status: "idle",
       config: createConfig("output"),
     },
@@ -313,42 +313,42 @@ const workflowTemplates = [
     id: "standard",
     name: "标准六维评审",
     tag: "推荐",
-    description: "材料结构化与评分标准检索双路并行，Agent 汇总后生成完整报告。",
+    description: "页面实测与规范检索双路并行，Agent 汇总后生成完整适老化报告。",
     build: () => ({
       nodes: [
-        templateNode("1", 40, 200, "input", "读取项目材料", "INPUT", "Word、Excel与Markdown材料"),
-        templateNode("2", 300, 55, "process", "材料结构化", "PARSER", "提取目标、技术与创新点"),
-        templateNode("3", 300, 345, "knowledge", "检索评分标准", "KNOWLEDGE", "竞赛规则与历史样例"),
-        templateNode("4", 575, 200, "agent", "AI评审Agent", "AGENT", "规划、评分与证据核验"),
-        templateNode("5", 850, 200, "output", "生成评审报告", "OUTPUT", "评分、风险与改进任务"),
+        templateNode("1", 40, 200, "input", "被测页面与材料", "INPUT", "被测地址、截图与说明"),
+        templateNode("2", 300, 55, "process", "材料结构化", "PARSER", "提取页面结构与适老化信号"),
+        templateNode("3", 300, 345, "knowledge", "检索适老化规范", "KNOWLEDGE", "适老化规范要点"),
+        templateNode("4", 575, 200, "agent", "适老化评审Agent", "AGENT", "实测、对照规范、证据核验"),
+        templateNode("5", 850, 200, "output", "生成评审报告", "OUTPUT", "评分、卡点与整改任务"),
       ],
       edges: templateEdges([["1", "2"], ["1", "3"], ["2", "4"], ["3", "4"], ["4", "5"]]),
     }),
   },
   {
     id: "quick",
-    name: "快速项目体检",
+    name: "快速适老体检",
     tag: "最快",
-    description: "三步直达：上传材料 → Agent 评审 → 报告，适合赛前快速自查。",
+    description: "三步直达：被测页面 → Agent 评审 → 报告，适合改造前快速自查。",
     build: () => ({
       nodes: [
-        templateNode("1", 60, 200, "input", "读取项目材料", "INPUT", "上传材料或填写仓库地址"),
-        templateNode("4", 380, 200, "agent", "AI评审Agent", "AGENT", "自主调用工具完成评分"),
-        templateNode("5", 700, 200, "output", "生成评审报告", "OUTPUT", "六维评分与改进清单"),
+        templateNode("1", 60, 200, "input", "被测页面与材料", "INPUT", "填写被测地址或上传截图"),
+        templateNode("4", 380, 200, "agent", "适老化评审Agent", "AGENT", "自主调用工具完成评分"),
+        templateNode("5", 700, 200, "output", "生成评审报告", "OUTPUT", "六维评分与整改清单"),
       ],
       edges: templateEdges([["1", "4"], ["4", "5"]]),
     }),
   },
   {
     id: "rubric",
-    name: "对标评分标准",
+    name: "对标适老化规范",
     tag: "严格",
-    description: "先检索竞赛评分细则，再让 Agent 逐维度对标打分，突出证据链。",
+    description: "先检索适老化规范要点，再让 Agent 结合页面实测逐维度打分，突出证据链。",
     build: () => ({
       nodes: [
-        templateNode("1", 40, 200, "input", "读取项目材料", "INPUT", "作品说明与技术文档"),
-        templateNode("3", 320, 200, "knowledge", "检索评分细则", "KNOWLEDGE", "按维度扩展查询"),
-        templateNode("4", 600, 200, "agent", "对标评审Agent", "AGENT", "逐维度给分并引用原文"),
+        templateNode("1", 40, 200, "input", "被测页面与材料", "INPUT", "被测地址与页面说明"),
+        templateNode("3", 320, 200, "knowledge", "检索规范细则", "KNOWLEDGE", "按维度扩展查询"),
+        templateNode("4", 600, 200, "agent", "对标评审Agent", "AGENT", "逐维度给分并引用规范与实测"),
         templateNode("5", 880, 200, "output", "生成证据报告", "OUTPUT", "证据链与核验结果"),
       ],
       edges: templateEdges([["1", "3"], ["3", "4"], ["4", "5"]]),
@@ -476,7 +476,7 @@ function restoreWorkflow() {
 if (!restoreWorkflow()) setGraph(nodes.value, edges.value);
 
 const palette = [
-  { kind: "input", label: "文件输入", desc: "读取项目材料", icon: Upload },
+  { kind: "input", label: "文件输入", desc: "被测页面与材料", icon: Upload },
   {
     kind: "knowledge",
     label: "知识库",
@@ -486,7 +486,7 @@ const palette = [
   { kind: "agent", label: "AI Agent", desc: "模型推理与决策", icon: Bot },
   {
     kind: "process",
-    label: "项目评审",
+    label: "适老化评审",
     desc: "执行六维评分",
     icon: FileSearch,
   },
@@ -1003,7 +1003,7 @@ async function exportReport(automatic = false) {
     await exportReviewPdf(report);
     const outputNode = nodes.value.find((node) => node.data.type === "output");
     const exportPath =
-      outputNode?.data.config.exportPath || "浏览器下载目录/ProjectLens";
+      outputNode?.data.config.exportPath || "浏览器下载目录/AgeLens";
     runMessage.value = `评审报告导出成功 · 已导出到${exportPath}`;
   } catch (error) {
     runMessage.value = `${automatic ? "自动导出" : "报告导出"}失败：${error.message}`;
@@ -1150,7 +1150,7 @@ onBeforeUnmount(() => {
             user,
             active: 'workflow',
             title: '工作流工作台',
-            subtitle: '竞赛项目自动评审与流程编排',
+            subtitle: '适老化评测流程编排与自动执行',
             full: true,
           }
     "
@@ -1485,7 +1485,7 @@ onBeforeUnmount(() => {
                     ? `正在上传 ${uploadProgress}%`
                     : "选择项目目录"
                 }}</strong
-                ><small>将读取目录内的项目材料与代码文件</small
+                ><small>将读取目录内的被测页面说明与截图</small
                 ><i v-if="uploadingNodeId === selectedNode.id"
                   ><b :style="{ width: `${uploadProgress}%` }"></b></i
                 ><input
@@ -1637,9 +1637,9 @@ onBeforeUnmount(() => {
                 v-model="selectedNode.data.config.rubric"
                 @change="updateSelected"
               >
-                <option>AI竞赛六维评分</option>
-                <option>课程项目综合评分</option>
-                <option>创新创业项目评分</option>
+                <option>适老化六维评分</option>
+                <option>WCAG 2.1 AA 无障碍评分</option>
+                <option>老年用户体验评分</option>
               </select></label
             ><label v-else
               >温度

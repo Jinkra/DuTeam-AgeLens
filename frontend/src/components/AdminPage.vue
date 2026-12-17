@@ -72,7 +72,7 @@ const filterCount = (id) => (overview.value?.users || []).filter((user) => match
 const planMix = computed(() => {
   const users = overview.value?.users || [];
   const total = users.length || 1;
-  const tones = { free: "#c5caff", pro: "#5b5cf0", team: "#0ea5b7" };
+  const tones = { free: "#a7dccf", pro: "#0b7360", team: "#c2610c" };
   let offset = 0;
   return ["free", "pro", "team"].map((plan) => {
     const count = users.filter((user) => user.plan === plan).length;
@@ -361,7 +361,7 @@ onMounted(load);
     <section class="admin-login-panel">
       <div class="admin-login-brand">
         <span><img src="/brand/brand-mark.png" alt="" /></span>
-        <div><strong>ProjectLens Admin</strong><small>管理后台</small></div>
+        <div><strong>AgeLens Admin</strong><small>管理后台</small></div>
       </div>
       <span class="admin-login-icon"><LockKeyhole :size="24" /></span>
       <p class="kicker">ADMIN ACCESS</p>
@@ -393,7 +393,7 @@ onMounted(load);
     <aside class="admin-sidebar">
       <div class="admin-brand">
         <span><img src="/brand/brand-mark.png" alt="" /></span>
-        <div><strong>ProjectLens</strong><small>ADMIN CONSOLE</small></div>
+        <div><strong>AgeLens</strong><small>ADMIN CONSOLE</small></div>
       </div>
       <nav>
         <button
@@ -427,7 +427,7 @@ onMounted(load);
     <section class="admin-main">
       <header class="admin-header">
         <div>
-          <p>DuTeam / ProjectLens</p>
+          <p>DuTeam / AgeLens 适老镜</p>
           <h1>{{ adminView === "models" ? "模型API配置" : "管理后台" }}</h1>
         </div>
         <div class="admin-header-actions">
@@ -470,7 +470,7 @@ onMounted(load);
             <article>
               <span><Activity :size="20" /></span>
               <div>
-                <small>评审项目</small
+                <small>被测项目</small
                 ><strong>{{ overview.stats.projects }}</strong>
               </div>
             </article>

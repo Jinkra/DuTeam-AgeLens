@@ -13,9 +13,9 @@ const message = ref('')
 const selectedPlan = ref(null)
 const billing = ref('monthly')
 const plans = [
-  { id: 'free', name: 'Free', monthly: 0, yearly: 0, icon: Sparkles, note: '适合体验与轻量课程项目', limits: '5 / 15 / 100', colors: ['#dce9e8', '#b9d5d2', '#6fa9a4'], features: ['基础项目评审', '可视化工作流体验', 'PDF评审报告', '本地项目数据管理'] },
-  { id: 'pro', name: 'Pro', monthly: 39, yearly: 29, icon: Crown, note: '适合高频参赛与个人创作', limits: '40 / 150 / 2,000', colors: ['#dfe4ff', '#b8c4ff', '#667be5'], featured: true, features: ['完整Agent工作流', '深度推理3x模式', '知识库与证据链', '高额度PDF报告导出'] },
-  { id: 'team', name: 'Team', monthly: 99, yearly: 79, icon: Users, note: '适合团队、实验室与课程班', limits: '120 / 500 / 10,000', colors: ['#e6e0f5', '#cabde9', '#8875be'], features: ['团队共享工作空间', '成员与权限管理', '统一用量管理', '优先模型调用队列'] },
+  { id: 'free', name: 'Free', monthly: 0, yearly: 0, icon: Sparkles, note: '适合体验与个人站点自查', limits: '5 / 15 / 100', colors: ['#dce9e8', '#b9d5d2', '#6fa9a4'], features: ['基础适老化评审', '可视化工作流体验', 'PDF评审报告', '本地项目数据管理'] },
+  { id: 'pro', name: 'Pro', monthly: 39, yearly: 29, icon: Crown, note: '适合独立开发者与小型网站', limits: '40 / 150 / 2,000', colors: ['#e2f3ef', '#bdfaeb', '#70dbc2'], featured: true, features: ['完整Agent工作流', '深度推理3x模式', '知识库与证据链', '高额度PDF报告导出'] },
+  { id: 'team', name: 'Team', monthly: 99, yearly: 79, icon: Users, note: '适合政务、医疗与企业团队', limits: '120 / 500 / 10,000', colors: ['#f3eae2', '#e6d1c0', '#b9967a'], features: ['团队共享工作空间', '成员与权限管理', '统一用量管理', '优先模型调用队列'] },
 ]
 const compareRows = [
   { label: '4小时 / 24小时 / 周期额度', values: ['5 / 15 / 100', '40 / 150 / 2,000', '120 / 500 / 10,000'] },
@@ -58,7 +58,7 @@ onMounted(loadMembership)
 <template>
   <div class="membership-shell">
     <header class="membership-nav shell-width">
-      <button class="portal-logo" @click="$emit('navigate', 'portal')"><span><img src="/brand/brand-mark.png" alt="" /></span><strong>ProjectLens</strong><small>会员中心</small></button>
+      <button class="portal-logo" @click="$emit('navigate', 'portal')"><span><img src="/brand/brand-mark.png" alt="" /></span><strong>AgeLens</strong><small>会员中心</small></button>
       <div class="membership-nav-actions"><button class="button button-ghost" @click="$emit('navigate', 'portal')"><ArrowLeft :size="16" />返回首页</button><template v-if="!user"><button class="button button-primary" @click="$emit('auth', 'login')"><LogIn :size="16" />登录后购买</button></template><template v-else><span>{{ user.name }} · {{ planName }}</span><button class="button button-ghost" @click="$emit('logout')">退出登录</button></template></div>
     </header>
 
