@@ -75,13 +75,8 @@ export const remoteTools = [
     inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
   },
   {
-    name: 'inspect_github_repo',
-    description: '读取公开 GitHub 仓库的工程信号（语言、提交数、TypeScript/测试/CI 等）。',
-    inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
-  },
-  {
     name: 'check_demo_site',
-    description: '检测在线演示地址的可用性与响应耗时。',
+    description: '检测页面的可用性与响应耗时（内置 SSRF 防护）。',
     inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
   },
 ]
@@ -156,7 +151,6 @@ async function callTool(user, name, args, consumeUsage) {
       const audit = await runTool('measure_page', args, {})
       return `${summarizeAudit(audit)}\n\n原始指标：\n${JSON.stringify(audit.metrics, null, 2)}`
     }
-    case 'inspect_github_repo':
     case 'check_demo_site':
       return JSON.stringify(await runTool(name, args, {}), null, 2)
     default:
@@ -171,7 +165,7 @@ async function handle(user, message, req, consumeUsage) {
     case 'initialize': {
       const client = params.clientInfo ? `${params.clientInfo.name || ''} ${params.clientInfo.version || ''}`.trim() : '未知客户端'
       track((current) => ({ ...current, connectedAt: new Date().toISOString(), lastSeen: new Date().toISOString(), client, transport: 'http', sessions: (current.sessions || 0) + 1 }))
-      return { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'projectlens', title: 'AgeLens 适老化评审', version: '1.0.0' }, instructions: '先调用 list_projects 查看账号中的项目，再用 review_project 评审。' }
+      return { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'agelens', title: 'AgeLens 适老化评审', version: '1.0.0' }, instructions: '先调用 list_projects 查看账号中的项目，再用 review_project 评审。' }
     }
     case 'ping':
       return {}

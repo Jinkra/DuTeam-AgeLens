@@ -98,18 +98,6 @@ test('思考占满输出上限时，流式与非流式调用都自动放大上�
   } finally { server.close() }
 })
 
-test('答辩分析走统一调用层并能从思考截断中恢复', async () => {
-  const { analyzeDefenseAnswer } = await import('../src/defense.js')
-  const { server, calls, provider } = await thinkingModelServer()
-  try {
-    const result = await analyzeDefenseAnswer({ project: { name: 'T', material: 'x'.repeat(50000) }, question: 'Q', answer: 'A', provider })
-    assert.equal(result.mode, 'ai')
-    assert.equal(result.structure, 80)
-    assert.equal(calls.length, 2)
-    assert.ok(JSON.parse(calls[0].messages[1].content).project.material.length <= 24000)
-  } finally { server.close() }
-})
-
 test('评审 Agent 会读取项目工作流节点上保存的材料', async () => {
   const { runReviewAgent } = await import('../src/ai/agent.js')
   let seenMaterial = ''

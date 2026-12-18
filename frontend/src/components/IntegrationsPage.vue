@@ -45,10 +45,10 @@ async function revokeKey() {
   try { await api('/integrations/mcp-key', { method: 'DELETE' }); newKey.value = ''; mcp.value = { ...mcp.value, key: null }; toast.success('密钥已撤销') } catch (error) { toast.error('撤销失败', (error as Error).message) }
 }
 const clients = computed(() => [
-  { id: 'claude-code', name: 'Claude Code', file: '在终端执行', code: `claude mcp add --transport http projectlens ${endpoint.value} \\\n  --header "Authorization: Bearer ${keyForConfig.value}"` },
-  { id: 'cursor', name: 'Cursor', file: '写入 ~/.cursor/mcp.json', code: `{\n  "mcpServers": {\n    "projectlens": {\n      "url": "${endpoint.value}",\n      "headers": { "Authorization": "Bearer ${keyForConfig.value}" }\n    }\n  }\n}` },
-  { id: 'vscode', name: 'VS Code', file: '写入 .vscode/mcp.json', code: `{\n  "servers": {\n    "projectlens": {\n      "type": "http",\n      "url": "${endpoint.value}",\n      "headers": { "Authorization": "Bearer ${keyForConfig.value}" }\n    }\n  }\n}` },
-  { id: 'claude-desktop', name: 'Claude Desktop', file: '设置 → 开发者 → 编辑配置（需本机已安装 Node.js）', code: `{\n  "mcpServers": {\n    "projectlens": {\n      "command": "npx",\n      "args": ["-y", "mcp-remote", "${endpoint.value}", "--header", "Authorization:\${AUTH}"],\n      "env": { "AUTH": "Bearer ${keyForConfig.value}" }\n    }\n  }\n}` },
+  { id: 'claude-code', name: 'Claude Code', file: '在终端执行', code: `claude mcp add --transport http agelens ${endpoint.value} \\\n  --header "Authorization: Bearer ${keyForConfig.value}"` },
+  { id: 'cursor', name: 'Cursor', file: '写入 ~/.cursor/mcp.json', code: `{\n  "mcpServers": {\n    "agelens": {\n      "url": "${endpoint.value}",\n      "headers": { "Authorization": "Bearer ${keyForConfig.value}" }\n    }\n  }\n}` },
+  { id: 'vscode', name: 'VS Code', file: '写入 .vscode/mcp.json', code: `{\n  "servers": {\n    "agelens": {\n      "type": "http",\n      "url": "${endpoint.value}",\n      "headers": { "Authorization": "Bearer ${keyForConfig.value}" }\n    }\n  }\n}` },
+  { id: 'claude-desktop', name: 'Claude Desktop', file: '设置 → 开发者 → 编辑配置（需本机已安装 Node.js）', code: `{\n  "mcpServers": {\n    "agelens": {\n      "command": "npx",\n      "args": ["-y", "mcp-remote", "${endpoint.value}", "--header", "Authorization:\${AUTH}"],\n      "env": { "AUTH": "Bearer ${keyForConfig.value}" }\n    }\n  }\n}` },
 ])
 const activeClient = ref('claude-code')
 const client = computed(() => clients.value.find((item) => item.id === activeClient.value) || clients.value[0])
@@ -57,7 +57,6 @@ const mcpTools = [
   { name: 'review_project', desc: '按适老化六维标准评审网站，返回总分、维度评分、规范依据与页面实测证据。计入账户用量。', params: 'project_id?: string · text?: string · name?: string' },
   { name: 'search_project', desc: '在规范要点、页面实测与说明材料中做混合检索，返回最相关的原文片段。', params: 'query: string · project_id?: string · text?: string' },
   { name: 'measure_page', desc: '实测网页的适老化客观指标（字号、对比度、缩放、替代文本、关怀版入口、诱导与弹窗等），不消耗模型用量。', params: 'url: string' },
-  { name: 'inspect_github_repo', desc: '读取公开 GitHub 仓库的提交数、语言、测试与 CI 等工程信号。', params: 'url: string' },
   { name: 'check_demo_site', desc: '检测在线演示地址是否可访问以及响应耗时。', params: 'url: string' },
 ]
 const prompts = ['用 AgeLens 实测 https://www.example.com 的适老化指标', '用 AgeLens 评审我的「项目名」，告诉我老人最难用的三处', '列出我在 AgeLens 里的被测网站']
@@ -81,8 +80,8 @@ const groups: Array<{ name: string; items: Endpoint[] }> = [
   ] },
   { name: '项目助手', items: [
     { method: 'POST', path: '/assistant/stream', desc: 'RAG 检索 + 流式回答，返回 [C#] 引用；不传 context 时自动读取该项目已保存的材料与最近评审', body: '{ "project": { "id": "…" }, "question": "项目的创新点是什么？", "context": { "materials": [{ "name": "README.md", "content": "（可选，覆盖已保存材料）" }] } }', sse: true },
-    { method: 'POST', path: '/projects/:id/defense/analyze', desc: '长者模拟走查：AI 代入老年用户完成任务并说出卡点', body: '{ "persona": "presbyopia", "task": "…" }' },
-    { method: 'POST', path: '/projects/:id/defense/analyze', desc: '（兼容保留）回答分析', body: '{ "question": "…", "answer": "…" }' },
+    { method: 'POST', path: '/projects/:id/elder-sim', desc: '长者模拟走查：AI 代入老年用户完成任务并说出卡点', body: '{ "persona": "presbyopia", "task": "…" }' },
+    { method: 'POST', path: '/projects/:id/remediate', desc: '一键整改：改写页面并复测，返回改前改后分数与修复清单', body: '{ "targetUrl": "https://…" }' },
   ] },
   { name: '账户', items: [
     { method: 'GET', path: '/subscription', desc: '当前套餐与三个滚动窗口的用量', tryable: true },
@@ -163,7 +162,7 @@ const sseEvents = ['stage', 'plan', 'tool_call', 'tool_result', 'thought', 'draf
           <button class="button button-ghost" @click="copy(client.code, `${client.name} 配置`)"><Copy :size="14" />复制配置</button>
         </article>
         <article class="intg-step">
-          <header><b>3</b><div><h3>在对话中使用</h3><p>重启客户端后，看到 projectlens 工具即接入成功，本页状态会变为“已接入”。可以这样说：</p></div></header>
+          <header><b>3</b><div><h3>在对话中使用</h3><p>重启客户端后，看到 agelens 工具即接入成功，本页状态会变为“已接入”。可以这样说：</p></div></header>
           <ul class="intg-prompts"><li v-for="text in prompts" :key="text"><span>“{{ text }}”</span><button class="icon-button" title="复制" @click="copy(text, '示例')"><Copy :size="13" /></button></li></ul>
         </article>
       </section>

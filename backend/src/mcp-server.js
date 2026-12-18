@@ -16,6 +16,7 @@ import { getAiProvider } from './ai-config.js'
 import { runReviewAgent } from './ai/agent.js'
 import { buildIndex } from './ai/rag.js'
 import { runTool } from './ai/tools.js'
+import { summarizeAudit } from './ai/page-audit.js'
 import { recordIntegration } from './store.js'
 import { formatReview } from './mcp-remote.js'
 
@@ -28,7 +29,7 @@ const SKIP_DIR = /^(node_modules|\.git|dist|build|\.next|\.nuxt|coverage|data)$/
 const MAX_FILES = 120
 const MAX_TOTAL = 400000
 
-const log = (...args) => console.error('[projectlens-mcp]', ...args)
+const log = (...args) => console.error('[agelens-mcp]', ...args)
 
 /** 读取本地项目目录为文档列表：README/文档优先，其次源码 */
 async function loadProjectDir(root) {
@@ -83,17 +84,17 @@ const tools = [
   },
   {
     name: 'search_project',
-    description: '对项目材料做 BM25+向量混合检索，返回最相关的原文片段。',
+    description: '在规范要点、页面实测与说明材料中做 BM25+向量混合检索，返回最相关的原文片段。',
     inputSchema: { type: 'object', properties: { path: { type: 'string' }, text: { type: 'string' }, query: { type: 'string' } }, required: ['query'] },
   },
   {
-    name: 'inspect_github_repo',
-    description: '读取公开 GitHub 仓库的工程信号（语言、提交数、TypeScript/测试/CI 等）。',
+    name: 'measure_page',
+    description: '实测一个网页的适老化客观指标（字号、对比度、禁止缩放、替代文本、输入框标签、语义结构、关怀版入口、诱导与弹窗、默认勾选、HTTPS），不消耗模型用量。',
     inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
   },
   {
     name: 'check_demo_site',
-    description: '检测在线演示地址的可用性与响应耗时。',
+    description: '检测页面的可用性与响应耗时（内置 SSRF 防护）。',
     inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
   },
 ]
@@ -115,7 +116,10 @@ async function callTool(name, args) {
       const hits = await index.search(args.query, { topK: 6 })
       return [{ type: 'text', text: hits.map((hit) => `[${hit.id}] ${hit.source}${hit.heading ? ` · ${hit.heading}` : ''}（score ${hit.score}）\n${hit.text}`).join('\n\n---\n\n') || '没有命中' }]
     }
-    case 'inspect_github_repo':
+    case 'measure_page': {
+      const audit = await runTool('measure_page', args, {})
+      return [{ type: 'text', text: `${summarizeAudit(audit)}\n\n原始指标：\n${JSON.stringify(audit.metrics, null, 2)}` }]
+    }
     case 'check_demo_site':
       return [{ type: 'text', text: JSON.stringify(await runTool(name, args, {}), null, 2) }]
     default:
@@ -128,7 +132,7 @@ async function handle(message) {
   switch (method) {
     case 'initialize':
       track((current) => ({ ...current, connectedAt: new Date().toISOString(), lastSeen: new Date().toISOString(), client: params.clientInfo ? `${params.clientInfo.name || ''} ${params.clientInfo.version || ''}`.trim() : '未知客户端', sessions: (current.sessions || 0) + 1 }))
-      return { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'projectlens', title: 'AgeLens 适老化评审', version: '1.0.0' } }
+      return { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'agelens', title: 'AgeLens 适老化评审', version: '1.0.0' } }
     case 'ping':
       return {}
     case 'tools/list':

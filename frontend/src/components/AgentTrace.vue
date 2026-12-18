@@ -4,7 +4,7 @@
  * 阶段进度 → 评审计划 → 工具调用时间线 → 思考流 → 护栏告警 → 可溯源结果。
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { AlertTriangle, BrainCircuit, CheckCircle2, ChevronDown, Database, FileSearch, Github, Globe, Image, ListChecks, Loader2, PenLine, ShieldCheck, Sparkles, X } from 'lucide-vue-next'
+import { AlertTriangle, BrainCircuit, CheckCircle2, ChevronDown, Database, FileSearch, Globe, Image, ListChecks, Loader2, PenLine, ShieldCheck, Sparkles, X } from 'lucide-vue-next'
 import type { StageName } from '../lib/sse'
 import type { TraceState } from '../lib/trace'
 
@@ -20,8 +20,7 @@ const stageMeta: Array<{ key: StageName; label: string }> = [
 ]
 const toolMeta: Record<string, { label: string; icon: unknown }> = {
   search_materials: { label: '检索规范与实测', icon: FileSearch },
-  inspect_github_repo: { label: '核查 GitHub 仓库', icon: Github },
-  check_demo_site: { label: '访问在线演示', icon: Globe },
+  check_demo_site: { label: '检查页面可访问性', icon: Globe },
   measure_page: { label: '实测页面指标', icon: BrainCircuit },
   analyze_age_signals: { label: '适老化信号分析', icon: BrainCircuit },
   review_screenshots: { label: '多模态截图评审', icon: Image },

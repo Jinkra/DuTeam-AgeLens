@@ -10,7 +10,7 @@ import { detectInjection, redact, verifyReview } from '../src/ai/guard.js'
 import { runReviewAgent } from '../src/ai/agent.js'
 
 const material = `# 项目简介
-ProjectLens 是面向大学生竞赛的 AI 评审 Agent。
+AgeLens 是面向网站适老化改造的 AI 评审 Agent。
 ## AI 技术
 系统使用 DeepSeek 大模型，通过 Function Calling 调用检索工具，并实现 BM25 与向量混合检索的 RAG。
 ## 前端工程
