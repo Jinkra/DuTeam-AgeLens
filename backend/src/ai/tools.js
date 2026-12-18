@@ -6,13 +6,14 @@ import { chat } from './llm.js'
 import { rubric } from './guard.js'
 import { assertPublicUrl, fetchViaLoopback, isSelfHost, fetchPublicPage } from './net.js'
 import { auditPage, summarizeAudit } from './page-audit.js'
+import { isStandardSource } from './standards.js'
 
 export const toolSchemas = [
   {
     type: 'function',
     function: {
       name: 'search_materials',
-      description: '在知识库中做混合检索（BM25+向量），知识库包含：适老化评测要点（规范依据）、页面实测报告、被测页面文本与用户提供的材料。返回带片段id的原文。评分前必须分别检索“规范要点”和“页面证据”。',
+      description: '在知识库中做混合检索（BM25+向量），知识库包含：工信部适老化通用设计规范原文与 WCAG 补充要点（规范依据）、页面实测报告、被测页面文本与用户提供的材料。返回带片段id的原文。评分前必须分别检索“规范要点”和“页面证据”。',
       parameters: {
         type: 'object',
         properties: {
@@ -27,16 +28,8 @@ export const toolSchemas = [
   {
     type: 'function',
     function: {
-      name: 'inspect_github_repo',
-      description: '读取公开 GitHub 仓库的客观工程信号：语言构成、提交数、目录结构、是否有TypeScript/测试/CI/README/环境变量模板。',
-      parameters: { type: 'object', properties: { url: { type: 'string', description: 'https://github.com/owner/repo' } }, required: ['url'] },
-    },
-  },
-  {
-    type: 'function',
-    function: {
       name: 'check_demo_site',
-      description: '访问项目的在线演示地址，返回可用性、响应耗时、页面标题与资源体积，用于评估可用性与性能。',
+      description: '访问被测页面或同站其他页面，返回可用性、响应耗时、页面标题与资源体积，用于评估老年用户在弱网下的等待体验。',
       parameters: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
     },
   },
@@ -101,46 +94,6 @@ const riskSignals = {
   '限时催促': /(限时|倒计时|仅剩|马上抢)/,
 }
 
-async function inspectGithubRepo({ url }) {
-  const match = String(url || '').match(/github\.com\/([^/\s]+)\/([^/\s#?]+)/i)
-  if (!match) return { error: '不是有效的 GitHub 仓库地址' }
-  const [owner, repo] = [match[1], match[2].replace(/\.git$/, '')]
-  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'AgeLens-Agent' }
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
-  const get = async (path) => {
-    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}${path}`, { headers, signal: AbortSignal.timeout(15000) })
-    if (!response.ok) throw new Error(`GitHub 返回 ${response.status}`)
-    return { data: await response.json(), link: response.headers.get('link') }
-  }
-  const { data: info } = await get('')
-  const [{ data: languages }, commits, { data: tree }] = await Promise.all([
-    get('/languages'),
-    get('/commits?per_page=1'),
-    get(`/git/trees/${info.default_branch}?recursive=1`),
-  ])
-  const lastPage = commits.link?.match(/page=(\d+)>; rel="last"/)
-  const paths = (tree.tree || []).map((item) => item.path)
-  const has = (pattern) => paths.some((path) => pattern.test(path))
-  const totalBytes = Object.values(languages).reduce((sum, value) => sum + value, 0) || 1
-  return {
-    repo: `${owner}/${repo}`,
-    stars: info.stargazers_count,
-    commits: lastPage ? Number(lastPage[1]) : commits.data.length,
-    languages: Object.fromEntries(Object.entries(languages).map(([key, value]) => [key, `${Math.round(value / totalBytes * 100)}%`])),
-    files: paths.length,
-    signals: {
-      typescript: has(/tsconfig\.json$|\.tsx?$/),
-      tests: has(/(\.test|\.spec)\.[jt]sx?$|__tests__|\/tests?\//),
-      ci: has(/^\.github\/workflows\//),
-      readme: has(/^README/i),
-      envTemplate: has(/\.env\.example$/),
-      license: has(/^LICENSE/i),
-      docker: has(/Dockerfile|docker-compose/),
-    },
-    topLevel: [...new Set(paths.map((path) => path.split('/')[0]))].slice(0, 20),
-  }
-}
-
 async function checkDemoSite({ url }) {
   const target = await assertPublicUrl(url)
   const started = performance.now()
@@ -173,7 +126,7 @@ async function checkDemoSite({ url }) {
 
 function analyzeAgeSignals(index) {
   // 只扫描被测页面与用户材料，不扫描内置的规范要点
-  const chunks = index.chunks.filter((chunk) => !String(chunk.source).startsWith('适老化评测要点'))
+  const chunks = index.chunks.filter((chunk) => !isStandardSource(chunk.source))
   const find = (pattern) => chunks.find((item) => pattern.test(item.text))
   const covered = []
   const missing = []
@@ -210,7 +163,6 @@ export async function runTool(name, args, context) {
       const hits = await context.index.search(String(args.query || ''), { topK: Math.min(8, args.top_k || 4), dimension: args.dimension })
       return { query: args.query, hits }
     }
-    case 'inspect_github_repo': return inspectGithubRepo(args)
     case 'check_demo_site': return checkDemoSite(args)
     case 'measure_page': {
       const audit = await auditPage(args.url)
@@ -238,7 +190,6 @@ export function summarizeToolResult(name, result) {
   if (result?.error) return `失败：${result.error}`
   switch (name) {
     case 'search_materials': return `命中 ${result.hits.length} 个片段${result.hits[0] ? `，最佳 ${result.hits[0].id}（${result.hits[0].source}）` : ''}`
-    case 'inspect_github_repo': return `${result.repo} · ${result.commits} 次提交 · ${Object.keys(result.languages).join('/')}`
     case 'check_demo_site': return result.selfHosted ? '本平台站点 · 在线（服务器无法回环自测，按在线记录）' : `HTTP ${result.status} · ${result.responseMs}ms · ${result.title || '无标题'}`
     case 'measure_page': return `${result.metrics.title || result.url} · 发现 ${result.issues.length} 个可测问题 · 最小字号 ${result.metrics.fonts.minPx ?? '-'}px${result.metrics.zoomDisabled ? ' · 禁止缩放' : ''}`
     case 'analyze_age_signals': return `适老化信号覆盖 ${result.coverage}${result.risks.length ? `，风险：${result.risks.map((item) => item.risk).join('、')}` : ''}`

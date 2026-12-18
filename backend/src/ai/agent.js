@@ -1,6 +1,6 @@
 /**
  * 证据驱动的适老化评审 Agent（AgeLens）。
- * 知识库 = 内置适老化评测要点 + 页面实测报告 + 被测页面文本 + 用户材料，每条扣分都要能追溯到“规范要点 + 页面证据”。
+ * 知识库 = 工信部适老化规范原文 + WCAG 补充要点 + 页面实测报告 + 被测页面文本 + 用户材料，每条扣分都要能追溯到“规范要点 + 页面证据”。
  *
  * 执行阶段（每个阶段都通过 emit 推送给前端，驱动工作流画布与 Agent 轨迹面板）：
  *   index      构建 RAG 知识库（切块 + 混合索引）
@@ -44,7 +44,6 @@ export function collectDocuments(project) {
 function findUrls(text) {
   const urls = [...new Set(String(text || '').match(/https?:\/\/[^\s)\]'"<>，。]+/g) || [])]
   return {
-    github: urls.filter((url) => /github\.com\/[^/]+\/[^/]+/i.test(url)).slice(0, 2),
     demo: urls.filter((url) => !/github\.com|gitee\.com|npmjs|nodejs\.org|localhost|127\.0\.0\.1/i.test(url)).slice(0, 2),
   }
 }
@@ -56,7 +55,7 @@ function systemPrompt({ project, stats, urls, hasImages, hasAudit, injectionHits
 ## 评分细则（key / 名称 / 权重）
 ${rubric.map((item) => `- ${item.key} / ${item.label} / ${item.weight}%`).join('\n')}
 ## 知识库构成
-- “适老化评测要点·…”：规范依据（工信部适老化通用设计规范、GB/T 37668、WCAG 2.1 整理）
+- “《互联网网站适老化通用设计规范》·…”“《移动互联网应用（App）适老化通用设计规范》·…”：工信部规范原文；“WCAG 2.1 补充要点”：规范未给数值时的补充依据
 - “页面实测报告”：系统对被测页面的自动测量结果${hasAudit ? '（已完成）' : '（尚未测量）'}
 - “被测页面文本”与用户上传的材料、说明
 ## 工作方式
@@ -80,7 +79,7 @@ const synthesisInstruction = `现在输出最终评审结果。只输出一个 J
 total, summary(≤180字),
 dimensions: [{key, score(0-100), rationale(≤80字)}] 必须覆盖六个维度,
 findings: [{level: high|medium|low, title(≤30字), evidence(≤120字，说明老年人会遇到的具体困难), action(≤120字，具体到元素与数值的整改方法)}] 最多4项,
-evidence: [{dimension, chunkId, quote(必须逐字摘自该片段，≤80字), source}] 4-8项，既要有“页面实测/页面文本”证据，也要有“适老化评测要点”规范依据,
+evidence: [{dimension, chunkId, quote(必须逐字摘自该片段，≤80字), source}] 4-8项，既要有“页面实测/页面文本”证据，也要有“规范条款”规范依据,
 nextSteps: [string] 最多5项。
 分数必须与上面记录的维度分数和工具结果一致。`
 
