@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowUpRight, BarChart3, CheckCircle2, FolderPlus, GitCompareArrows, LoaderCircle, Play, TrendingUp } from 'lucide-vue-next'
+import { ArrowUpRight, BarChart3, CheckCircle2, FolderPlus, GitCompareArrows, LoaderCircle, Play, TrendingUp, Wrench } from 'lucide-vue-next'
 import { api } from '../api'
 import AppShell from './AppShell.vue'
 import ProjectContextBar from './ProjectContextBar.vue'
 
 const props = defineProps({ user: Object, embedded: Boolean, project: Object })
 defineEmits(['navigate', 'logout'])
+const remediations = ref([]);
 const versions = ref([]); const baseline = ref(''); const target = ref(''); const loadingVersions = ref(false); const versionError = ref('')
 const analyzing = ref(false); const analysisReady = ref(false); const analysisProgress = ref(0); const analysisStage = ref('准备分析')
 let analysisTimer
@@ -40,6 +41,9 @@ function pickVersion(id) {
   if (index > 0) baseline.value = versions.value[index - 1].id
   runAnalysis()
 }
+const formatTime = (value) => value ? new Date(value).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+const shortUrl = (value) => { try { const u = new URL(value); return u.host + (u.pathname === '/' ? '' : u.pathname) } catch { return value } }
+const bestGain = computed(() => Math.max(0, ...remediations.value.map((item) => item.after - item.before)))
 const formatDate = (value) => value ? new Date(value).toLocaleDateString('zh-CN') : ''
 
 async function loadVersions() {
@@ -49,6 +53,7 @@ async function loadVersions() {
     const projects = await api('/projects')
     const current = projects.find((item) => item.id === props.project.id) || projects.find((item) => item.name === props.project.name)
     versions.value = current?.reviewVersions || (current?.review ? [current.review] : [])
+    remediations.value = current?.remediations || []
     if (versions.value.length >= 2) { baseline.value = versions.value.at(-2).id; target.value = versions.value.at(-1).id }
   } catch (error) { versionError.value = error.message } finally { loadingVersions.value = false }
 }
@@ -84,6 +89,19 @@ onBeforeUnmount(() => clearInterval(analysisTimer))
           <section class="analysis-grid"><article class="dimension-panel"><div class="panel-title"><div><h3>六维评分变化</h3><p>{{ baselineVersion?.label }}对比{{ targetVersion?.label }}</p></div><span>{{ averageAfter - averageBefore >= 0 ? '+' : '' }}{{ averageAfter - averageBefore }}分</span></div><div class="dimension-list"><div v-for="item in dimensions" :key="item.name" class="dimension-row"><strong>{{ item.name }}</strong><div class="dimension-track"><i :style="{ width: `${item.before}%` }"></i><b :style="{ width: `${item.after}%` }"></b></div><small>{{ item.before }} → <em>{{ item.after }}</em></small></div></div></article><article class="improvement-panel"><div class="panel-title"><div><h3>本轮评审结论</h3><p>来自{{ targetVersion?.label }}的真实评审结果。</p></div></div><ul><li v-for="item in targetVersion?.findings || []" :key="item.title"><CheckCircle2 :size="17" /><div><strong>{{ item.title }}</strong><p>{{ item.action || item.evidence }}</p></div></li><li v-if="!(targetVersion?.findings?.length)"><ArrowUpRight :size="17" /><div><strong>继续补充项目证据</strong><p>{{ targetVersion?.summary || '当前版本暂无待改进项。' }}</p></div></li></ul></article></section>
         </template>
       </template>
+      <section v-if="project && remediations.length" class="remedy-card">
+        <header><div><h3><Wrench :size="17" />一键整改记录</h3><p>每次一键整改都会用同一实测引擎复测，记录改前改后分数</p></div><span>最大提升 +{{ bestGain }} 分</span></header>
+        <ol>
+          <li v-for="item in remediations" :key="item.at">
+            <div class="remedy-meta"><time>{{ formatTime(item.at) }}</time><small :title="item.url">{{ shortUrl(item.url) }}</small></div>
+            <div class="remedy-bar" :aria-label="`整改前 ${item.before} 分，整改后 ${item.after} 分`"><i class="was" :style="{ width: item.before + '%' }"></i><i class="now" :style="{ left: item.before + '%', width: Math.max(0, item.after - item.before) + '%' }"></i></div>
+            <b>{{ item.before }} → {{ item.after }}</b>
+            <em>修复 {{ item.fixes }} 处 · 需人工 {{ item.manual }} 项</em>
+          </li>
+        </ol>
+        <div v-if="remediations[0].dimensions" class="remedy-dims"><span v-for="dim in remediations[0].dimensions" :key="dim.key">{{ dim.label }} <b>{{ dim.before }} → {{ dim.after }}</b></span></div>
+        <button class="button button-ghost" @click="$emit('navigate', 'remediate')">再次一键整改<ArrowUpRight :size="15" /></button>
+      </section>
     </main>
   </component>
 </template>
@@ -107,4 +125,22 @@ onBeforeUnmount(() => clearInterval(analysisTimer))
 .pt.base circle:not(.hit) { stroke: #94a3b8; }
 .pt text { fill: var(--ink); font-size: 12px; font-weight: 700; }
 .pt text.axis { fill: var(--subtle); font-weight: 500; font-size: 11px; }
+.remedy-card { margin-top: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: var(--shadow-sm); }
+.remedy-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.remedy-card h3 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 17px; }
+.remedy-card header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.remedy-card header span { padding: 4px 12px; border-radius: 99px; color: var(--brand-700); font-weight: 700; font-size: 14px; background: var(--brand-50); white-space: nowrap; }
+.remedy-card ol { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+.remedy-card li { display: grid; grid-template-columns: 180px 1fr 90px 170px; gap: 14px; align-items: center; font-size: 14.5px; }
+.remedy-meta { display: grid; }
+.remedy-meta small { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.remedy-bar { position: relative; height: 12px; border-radius: 99px; background: #ece5da; overflow: hidden; }
+.remedy-bar i { position: absolute; top: 0; bottom: 0; }
+.remedy-bar .was { left: 0; background: #d6a77a; }
+.remedy-bar .now { background: var(--brand-500); }
+.remedy-card li b { text-align: right; font-size: 16px; }
+.remedy-card li em { color: var(--muted); font-style: normal; font-size: 13.5px; }
+.remedy-dims { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.remedy-dims span { padding: 5px 12px; border-radius: 99px; font-size: 13.5px; background: var(--canvas); }
+@media (max-width: 860px) { .remedy-card li { grid-template-columns: 1fr; gap: 4px; } }
 </style>

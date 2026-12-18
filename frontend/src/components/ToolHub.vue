@@ -4,7 +4,7 @@
  * 数据来自本地项目缓存、工作流最新报告与 /subscription 用量接口。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowRight, BarChart3, Bot, Check, Clock3, FileSearch, FolderKanban, MessageCircleMore, Play, Plus, ShieldCheck, Sparkles, Workflow, Wrench, Accessibility } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, Bot, Check, Clock3, FileSearch, FolderKanban, MessageCircleMore, Play, Plus, ShieldCheck, Sparkles, Workflow, Wrench, Accessibility, Radar } from 'lucide-vue-next'
 import { api } from '../api'
 import AiCapabilityPanel from './AiCapabilityPanel.vue'
 import { getActiveWorkspace, loadAccountProjects, refreshWorkspaceProjects, setActiveWorkspace } from '../projectStorage'
@@ -21,6 +21,7 @@ const tools = [
   { page: 'review', icon: FileSearch, tone: 'blue', name: '适老化智能评审', text: '实测页面并对照适老化规范六维评分，每条证据都经核验。', tag: '' },
   { page: 'analysis', icon: BarChart3, tone: 'orange', name: '迭代效果分析', text: '对比多次评审版本，量化每次改进带来的分数变化。', tag: '' },
   { page: 'coach', icon: Bot, tone: 'green', name: '长者模拟走查', text: 'AI 代入老花眼、手抖、初次上网等老年画像，走一遍你的页面并说出卡点。', tag: '' },
+  { page: 'site', icon: Radar, tone: 'blue', name: '多页巡检', text: '一次实测首页、办事页、缴费页等多个页面，找出跨页面的共性问题。', tag: '新' },
   { page: 'remediate', icon: Wrench, tone: 'orange', name: '一键整改', text: '自动改写字号、对比度、缩放等问题，复测并对比改前改后分数。', tag: '新' },
   { page: 'plugin', icon: Accessibility, tone: 'green', name: '适老化插件', text: '一行代码接入关怀模式：大字、高对比、点读朗读、屏蔽浮窗。', tag: '新' },
 ]
