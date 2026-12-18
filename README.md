@@ -51,12 +51,13 @@
 | **页面实测引擎** | 抓取被测页面与样式表，实测字号、对比度（WCAG 算法）、是否禁止缩放、图片替代文本、输入框标签、语义结构、关怀版入口、诱导词与弹窗、默认勾选、HTTPS、客服入口等 20 余项指标，生成“页面实测报告”进入知识库 |
 | **长者模拟走查** | 选择长者画像和任务（如“查询养老金”），AI 基于实测数据、页面文字与截图一步步完成任务，输出第一人称心里话、卡点、对应规范维度、任务完成度与整改建议；每步依据经过引用核验，支持语音朗读 |
 | **一键整改** | 直接改写页面自身的 HTML 与 CSS：解除禁止缩放、放大小字号、修正低对比度、放大按钮、取消默认勾选与自动跳转、补语言与标题、接入关怀模式；同一实测引擎复测，并排预览改前改后。需要理解内容的问题列为“需人工”，由模型给出具体修改建议 |
+| **多页巡检** | 一次登记首页、办事页、缴费页等最多 8 个页面，并发实测后给出全站得分、最差页面，以及在多个页面反复出现的共性问题（通常来自公共模板，改一处修多页）；不消耗模型用量 |
 | **适老化插件** | 任何网站加一行 `<script>` 即获得关怀模式：文字四档放大、高对比、点读朗读、大号鼠标、屏蔽浮窗；Shadow DOM 隔离，不收集数据 |
 | **工作流工作台** | 节点式画布（XYFlow），编排“被测页面 → 规范检索 → 评审 Agent → 报告”；节点状态由 Agent 真实执行阶段驱动，内置 3 套模板 |
-| **迭代效果分析** | 评分走势折线图，任意两代版本对比维度变化与问题关闭情况，量化整改效果 |
+| **迭代效果分析** | 评分走势折线图，任意两代版本对比维度变化与问题关闭情况；并展示每次一键整改的改前改后分数记录 |
 | **Duts 适老化助手** | 基于适老化规范与页面实测的 RAG 问答，流式回答 + `[C#]` 引用溯源，支持语音输入与朗读 |
 | **关怀模式（本站）** | 平台自身提供大字、高对比、无动画的关怀模式，先把自己做到适老 |
-| **PDF 评测报告** | 评分图表、规范依据、实测证据与整改任务 |
+| **适老化评测报告（PDF）** | 清单格式：封面得分 → 20 项检测（实测结果 / 通过·不通过·需人工确认 / 规范条款依据 / 整改建议）→ AI 评审优先整改项 → 多页巡检 → 长者模拟走查 → 整改记录 → 评测说明，可直接用于自查与验收 |
 | **会员与管理后台** | Free / Pro / Team 三档用量限额；后台管理用户、订阅、用量与模型配置 |
 
 ## AI 技术方案
@@ -86,7 +87,7 @@ flowchart LR
 | --- | --- | --- |
 | **评审 Agent** | ReAct 循环，模型通过 Function Calling 自主决定调用哪些工具（最多 10 轮）；有被测地址时先实测页面；要求每条扣分同时引用规范依据与页面证据；模型不支持工具调用时自动降级为固定工作流 | `backend/src/ai/agent.js` |
 | **页面实测** | 纯函数分析 HTML 与 CSS：字号换算、WCAG 相对亮度对比度、viewport 解析、表单与语义结构统计、诱导词与弹窗识别 | `backend/src/ai/page-audit.js` |
-| **适老化知识库** | 依据工信部网站 / App 适老化通用设计规范、GB/T 37668、WCAG 2.1 整理的六组评测要点，与实测报告、页面文本一起建索引 | `backend/src/ai/standards.js` |
+| **适老化知识库** | 工信部网站 / App 适老化通用设计规范原文（7 个章节片段，保留条款编号）+ WCAG 2.1 补充要点，与实测报告、页面文本一起建索引 | `backend/src/ai/standards.js` |
 | **混合检索 RAG** | 结构感知切块；中文二元组 + 英文分词；BM25 与稠密向量双路召回，RRF(k=60) 融合；按维度做查询扩展 | `backend/src/ai/rag.js` |
 | **长者模拟** | 画像化角色扮演 + 结构化输出，每一步依据做引用回溯核验 | `backend/src/elder.js` |
 | **一键整改** | 规则化改写 HTML/CSS（对比度按 WCAG 逐步调色至 ≥ 4.6:1），同引擎复测；剩余问题由模型生成整改建议 | `backend/src/ai/remediate.js` |
@@ -94,7 +95,7 @@ flowchart LR
 | **多模态** | 截图交给视觉模型以 72 岁老人视角评估；助手语音输入与朗读、长者心里话朗读（Web Speech API） | `tools.js` `ElderSim.vue` |
 | **MCP Server** | 远程 MCP（Streamable HTTP）+ 本地 stdio 双形态，个人访问密钥鉴权 | `backend/src/mcp-remote.js` `backend/src/mcp-server.js` |
 
-> 内置知识库为依据公开规范整理的评测要点，并非标准原文，具体条款以官方发布文本为准。
+> 内置知识库收录工信部《互联网网站适老化通用设计规范》《移动互联网应用（App）适老化通用设计规范》全文（按章节切分、保留条款编号），并以 WCAG 2.1 / GB/T 37668 补充要点覆盖规范未给出数值的实测项。
 
 ## 适老化评审标准
 
@@ -151,6 +152,8 @@ claude mcp add --transport http agelens https://<域名>/mcp --header "Authoriza
 | `POST` | `/api/projects/:id/review` | 运行适老化评审 Agent 并保存版本；`stream: true` 时以 SSE 推送过程 |
 | `POST` | `/api/projects/:id/elder-sim` | 长者模拟走查 `{ persona, task, images? }` |
 | `POST` | `/api/projects/:id/remediate` | 一键整改并复测，返回改前改后分数、修复清单、需人工项与预览 |
+| `POST` | `/api/projects/:id/site-audit` | 多页巡检 `{ pages: [{ name, url }] }` |
+| `GET` | `/api/projects/:id/report-data` | 评测报告数据：20 项检测清单、评审、巡检、走查与整改记录 |
 | `GET` | `/api/plugin/care.js` | 适老化插件脚本（公开，可直接 `<script src>` 引入） |
 | `GET` | `/api/elder/personas` | 长者画像列表 |
 | `POST` | `/api/reviews/agent` | 直接提交材料运行评审（SSE，不落库） |
@@ -218,7 +221,7 @@ npm run typecheck -w frontend  # vue-tsc 类型检查
 npm run build                  # 生产构建
 ```
 
-测试覆盖：页面实测（差页面与好页面对照、WCAG 对比度计算）、一键整改后复测提分且问题确实消失、预览脚本剥离、插件脚本语法、分词与检索、注入检测、脱敏、编造引用识别、分数重算，以及“实测 → 规划 → 工具调用 → 汇总 → 护栏”的完整 Agent 链路。
+测试覆盖：页面实测（差页面与好页面对照、WCAG 对比度计算）、一键整改后复测提分且问题确实消失、多页巡检共性问题归并、20 项评测清单判定、预览脚本剥离、插件脚本语法、分词与检索、注入检测、脱敏、编造引用识别、分数重算，以及“实测 → 规划 → 工具调用 → 汇总 → 护栏”的完整 Agent 链路。
 
 ## 项目结构
 
@@ -228,7 +231,9 @@ backend/src/
     agent.js         适老化评审 Agent（规划、ReAct 工具循环、流式汇总、反思）
     page-audit.js    页面实测引擎
     remediate.js     一键整改与复测
-    standards.js     适老化规范要点知识库
+    site-audit.js    多页巡检与共性问题归并
+    checklist.js     20 项适老化评测清单
+    standards.js     工信部适老化规范原文知识库
     rag.js           混合检索引擎
     tools.js         Function Calling 工具集
     guard.js         安全护栏、评分维度与引用核验
@@ -244,11 +249,13 @@ backend/src/
 frontend/src/
   styles/design.css  适老化设计系统
   lib/               sse.ts / trace.ts / toast.ts / careMode.ts
+  auditReportPdf.js  适老化评测报告（清单格式 PDF）
   components/
     PortalHero.vue / PortalPage.vue   门户
     ReviewTool.vue                    适老化智能评审
     ElderSim.vue                      长者模拟走查
     RemediateTool.vue                 一键整改
+    SiteAudit.vue                     多页巡检
     CarePluginPage.vue                适老化插件
     WorkflowStudio.vue                工作流工作台
     IterationAnalysis.vue             迭代效果分析
