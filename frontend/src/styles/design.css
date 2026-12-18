@@ -430,7 +430,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 80px; }
 .usage-ring em { position: relative; font-size: 11px; font-style: normal; font-weight: 700; }
 .account-usage-track i { background: var(--gradient-brand) !important; }
 
-/* ---------- 分析与答辩页 v3 ---------- */
+/* ---------- 分析与长者模拟页 v3 ---------- */
 .tool-steps { border: 1px solid var(--line) !important; border-radius: 16px !important; background: #fff !important; box-shadow: var(--shadow-xs); }
 .tool-steps span.active b { color: #fff !important; background: var(--gradient-brand) !important; border-color: transparent !important; }
 .analysis-controls, .analysis-summary article, .dimension-panel, .improvement-panel, .analysis-placeholder, .coach-intro, .coach-setup, .coach-session, .coach-feedback { border-color: var(--line) !important; border-radius: 18px !important; box-shadow: var(--shadow-sm); }
@@ -469,7 +469,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 80px; }
 .admin-profile button { display: grid !important; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; }
 .admin-profile button:hover { color: #fff !important; background: rgba(255, 255, 255, 0.08) !important; }
 
-/* 答辩教练：左侧介绍卡片补齐内边距与描边，与右侧设置卡片等高对齐 */
+/* 长者模拟（原答辩页样式复用）：左侧介绍卡片补齐内边距与描边，与右侧设置卡片等高对齐 */
 .coach-start { align-items: stretch !important; }
 .coach-intro { display: flex !important; flex-direction: column; justify-content: center; padding: 36px 40px !important; border: 1px solid var(--line) !important; }
 .coach-intro > span { width: 52px !important; height: 52px !important; margin-bottom: 20px !important; display: grid !important; place-items: center; }
