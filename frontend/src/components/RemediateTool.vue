@@ -52,11 +52,20 @@ const tone = (score) => score >= 85 ? 'great' : score >= 70 ? 'good' : 'warn'
 
     <main v-else class="fix">
       <section class="fix-setup">
-        <div><p class="kicker">ONE-CLICK REMEDIATION</p><h2>先修好能自动修的，再告诉你剩下的怎么改</h2><p>系统会直接改写页面自身的 HTML 和样式：解除禁止缩放、放大小字号、修正低对比度、放大按钮、取消默认勾选、接入关怀模式……然后用<strong>同一套实测引擎</strong>复测，分数变化真实可信。</p></div>
+        <div>
+          <h2>自动修复页面并复测</h2>
+          <p>输入网址后，系统会在页面副本中调整字号、对比度、按钮尺寸与缩放设置。你可以预览效果，下载补丁后再应用到网站。</p>
+        </div>
         <form class="fix-form" @submit.prevent="run">
           <input v-model="targetUrl" type="url" required placeholder="https://… 被测页面地址" aria-label="被测页面地址" />
           <button class="button button-primary button-large" :disabled="running"><LoaderCircle v-if="running" class="spin" :size="18" /><Wrench v-else :size="18" />{{ running ? '正在整改并复测…' : '一键整改' }}</button>
         </form>
+        <div v-if="!result" class="fix-sample">
+          <h3>示例 · 养老金查询</h3>
+          <div><p>原始界面</p><span>本月养老金已发放</span><b>查看记录</b></div>
+          <ArrowRight :size="22"/>
+          <div><p>调整后</p><span>本月养老金已发放</span><b>查看记录</b></div>
+        </div>
         <p v-if="error" class="error-banner">{{ error }}</p>
       </section>
 

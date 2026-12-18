@@ -360,11 +360,9 @@ onMounted(load);
     </button>
     <section class="admin-login-panel">
       <div class="admin-login-brand">
-        <span><img src="/brand/brand-mark.png" alt="" /></span>
-        <div><strong>AgeLens Admin</strong><small>管理后台</small></div>
+        <span><img src="/brand/lens.svg" alt="" /></span>
+        <div><strong>AgeLens 适老镜</strong><small>管理后台</small></div>
       </div>
-      <span class="admin-login-icon"><LockKeyhole :size="24" /></span>
-      <p class="kicker">ADMIN ACCESS</p>
       <h1>管理员登录</h1>
       <p>管理用户、会员订阅、账户状态与平台用量。</p>
       <form @submit.prevent="loginAdmin">
@@ -392,8 +390,8 @@ onMounted(load);
   <div v-else class="admin-shell">
     <aside class="admin-sidebar">
       <div class="admin-brand">
-        <span><img src="/brand/brand-mark.png" alt="" /></span>
-        <div><strong>AgeLens</strong><small>ADMIN CONSOLE</small></div>
+        <span><img src="/brand/lens.svg" alt="" /></span>
+        <div><strong>AgeLens</strong><small>管理后台</small></div>
       </div>
       <nav>
         <button
@@ -406,7 +404,7 @@ onMounted(load);
           :class="{ active: adminView === 'models' }"
           @click="adminView = 'models'"
         >
-          <ServerCog :size="18" />模型API配置
+          <ServerCog :size="18" />模型接口配置
         </button>
         <button @click="$emit('navigate', 'portal')">
           <ArrowLeft :size="18" />返回网站首页
@@ -428,7 +426,7 @@ onMounted(load);
       <header class="admin-header">
         <div>
           <p>DuTeam / AgeLens 适老镜</p>
-          <h1>{{ adminView === "models" ? "模型API配置" : "管理后台" }}</h1>
+          <h1>{{ adminView === "models" ? "模型接口配置" : "管理后台" }}</h1>
         </div>
         <div class="admin-header-actions">
           <span v-if="saveMessage">{{ saveMessage }}</span><button
@@ -594,7 +592,7 @@ onMounted(load);
         <section v-else-if="adminView === 'models'" class="admin-ai-config">
           <div class="admin-table-head">
             <div>
-              <h2>模型API配置</h2>
+              <h2>模型接口配置</h2>
               <p>密钥仅保存在后端本地数据文件中，浏览器不会读取完整密钥。</p>
             </div>
             <button class="icon-button" title="刷新配置" @click="load">

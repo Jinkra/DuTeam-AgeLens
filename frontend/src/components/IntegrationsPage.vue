@@ -122,10 +122,10 @@ const sseEvents = ['stage', 'plan', 'tool_call', 'tool_result', 'thought', 'draf
       <section class="intg-status" :class="{ on: mcp.connected }">
         <span class="intg-status-icon"><Plug :size="22" /></span>
         <div>
-          <p class="kicker">MODEL CONTEXT PROTOCOL</p>
+
           <h2>MCP 开放集成 <em :class="mcp.connected ? 'on' : 'off'"><i></i>{{ mcp.connected ? '已接入' : '未接入' }}</em></h2>
           <p v-if="mcp.connected">客户端 <b>{{ mcp.client }}</b> · 最近活跃 {{ timeText(mcp.lastSeen) }} · 累计 {{ mcp.sessions || 0 }} 次连接、{{ mcp.calls || 0 }} 次工具调用<template v-if="mcp.lastTool"> · 最近调用 <code>{{ mcp.lastTool }}</code></template></p>
-          <p v-else>在 Claude、Cursor 等 AI 助手里接入 AgeLens，就能直接在对话中实测网页、发起适老化评审。无需下载源码，三步即可完成。</p>
+          <p v-else>在 Claude、Cursor 等 AI 助手里接入 AgeLens，就能直接在对话中实测网页、发起适老化评审。按以下三步完成配置。</p>
         </div>
         <button class="button button-ghost" :disabled="loading" @click="load"><RefreshCw :size="15" :class="{ spin: loading }" />刷新状态</button>
       </section>
@@ -183,9 +183,9 @@ const sseEvents = ['stage', 'plan', 'tool_call', 'tool_result', 'thought', 'draf
       <section class="intg-status on api">
         <span class="intg-status-icon"><KeyRound :size="22" /></span>
         <div>
-          <p class="kicker">REST · SSE</p>
+
           <h2>API 开放接口</h2>
-          <p>Base URL <code>{{ baseUrl }}</code> · 鉴权方式 <code>Authorization: Bearer &lt;令牌&gt;</code> · 调用计入账户用量</p>
+          <p>接口地址 <code>{{ baseUrl }}</code> · 鉴权方式 <code>Authorization: Bearer &lt;令牌&gt;</code> · 调用计入账户用量</p>
         </div>
       </section>
 

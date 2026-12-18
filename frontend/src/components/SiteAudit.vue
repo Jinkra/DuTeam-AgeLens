@@ -43,7 +43,14 @@ function fixPage(page) {
 
     <main v-else class="site">
       <section class="site-setup">
-        <div class="site-head"><p class="kicker">MULTI-PAGE INSPECTION</p><h2>一次巡检整个网站的关键页面</h2><p>老人办一件事往往要经过好几个页面。填写首页、办事页、缴费页等地址，系统会逐页实测，并找出<strong>在多个页面反复出现的共性问题</strong>——它们通常来自公共模板或全局样式，改一处就能修好多页。巡检不消耗模型用量。</p></div>
+        <div class="site-head">
+          <Radar :size="32"/><h2>检查同一网站的多个页面</h2>
+          <p>从首页到办事、缴费，找出在多个页面反复出现的问题。</p>
+          <strong>已填入 {{ validPages.length }} / {{ MAX }} 个网址</strong>
+          <div class="site-count"><i v-for="n in MAX" :key="n" :class="{filled:n<=validPages.length}"></i></div>
+          <small>仅使用页面实测，不消耗模型用量。</small>
+        </div>
+        <div class="site-entry"><h3>巡检页面</h3>
         <div class="site-rows">
           <div v-for="(page, i) in pages" :key="i" class="site-row">
             <input v-model="page.name" maxlength="20" :placeholder="presets[i] || `页面${i + 1}`" aria-label="页面名称" />
@@ -56,6 +63,7 @@ function fixPage(page) {
           <button class="button button-primary button-large" :disabled="running || !validPages.length" @click="run"><LoaderCircle v-if="running" class="spin" :size="18" /><Radar v-else :size="18" />{{ running ? `正在巡检 ${validPages.length} 个页面…` : '开始巡检' }}</button>
         </div>
         <p v-if="error" class="error-banner">{{ error }}</p>
+        </div>
       </section>
 
       <template v-if="result">

@@ -23,7 +23,7 @@ const dispatch = (name: string) => window.dispatchEvent(new CustomEvent('project
 const commands = computed<Command[]>(() => {
   const go = (page: unknown) => () => emit('navigate', page)
   const list: Command[] = [
-    { id: 'tools', group: '导航', label: '工具中心', icon: LayoutGrid, keywords: 'home gongju', run: go('tools') },
+    { id: 'tools', group: '导航', label: '工作台', icon: LayoutGrid, keywords: 'home gongju', run: go('tools') },
     { id: 'projects', group: '导航', label: '项目空间', icon: FolderKanban, keywords: 'xiangmu project', run: go('projects') },
     { id: 'workflow', group: '导航', label: '工作流工作台', icon: Workflow, keywords: 'gongzuoliu flow agent', run: go({ page: 'workflow', selectProject: true }) },
     { id: 'review', group: '导航', label: '适老化智能评审', icon: Blocks, keywords: 'pingshen review', run: go({ page: 'review', selectProject: true }) },

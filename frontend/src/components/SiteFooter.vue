@@ -12,10 +12,10 @@ defineProps({ showDisclaimer: Boolean })
         <strong>参赛赛事：2026・第九届传智杯全国大学生数智创新与AI应用大赛</strong>
       </div>
       <div class="site-footer-meta">
-        <p>© 2026 DuTeam. All Rights Reserved. <span>|</span> Made by <a class="jinkra-link" href="https://jinkra.slatt.cn/" target="_blank" rel="noreferrer">Jinkra</a></p>
+        <p>© 2026 DuTeam 团队 <span>|</span> 设计与开发 <a class="jinkra-link" href="https://jinkra.slatt.cn/" target="_blank" rel="noreferrer">Jinkra</a></p>
         <div class="filing-links">
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer"><ShieldCheck :size="14" />吉ICP备2025029295号-2</a>
-          <a href="https://beian.mps.gov.cn/" target="_blank" rel="noreferrer"><img src="https://beian.mps.gov.cn/img/logo01.dd7ff50e.png" alt="公安备案图标" />吉公网安备22040002000168号</a>
+          <a href="https://beian.mps.gov.cn/" target="_blank" rel="noreferrer"><ShieldCheck :size="14" />吉公网安备22040002000168号</a>
         </div>
       </div>
     </div>

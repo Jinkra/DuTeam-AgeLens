@@ -22,7 +22,6 @@ import "@xyflow/vue/dist/style.css";
 import {
   Bot,
   Check,
-  ChevronLeft,
   CircleStop,
   Database,
   Download,
@@ -42,7 +41,7 @@ import {
 import AppShell from "./AppShell.vue";
 import { syncWorkflowState } from "../projectStorage";
 import { api } from "../api";
-import ProjectContextBar from "./ProjectContextBar.vue";
+const libraryOpen = ref(window.innerWidth >= 1220);
 import AgentTrace from "./AgentTrace.vue";
 import { streamPost } from "../lib/sse";
 import { createTraceState, reduceTrace } from "../lib/trace";
@@ -402,7 +401,7 @@ async function applyTemplate(template) {
   selectedEdgeId.value = null;
   templatesOpen.value = false;
   await nextTick();
-  setTimeout(() => flowInstance.value?.fitView({ padding: 0.15, duration: 320 }), 60);
+  setTimeout(() => flowInstance.value?.fitView({ padding: 32, duration: 320 }), 60);
   toast.success(`已应用模板「${template.name}」`, "Ctrl/⌘+Z 可撤回");
 }
 function onPaletteCommand(event) {
@@ -607,6 +606,7 @@ async function addNode(item, position = null) {
   nodes.value = [...nodes.value, node];
   rememberAction({ type: "add-node", node });
   selectedNodeId.value = id;
+  if (window.innerWidth < 1220) libraryOpen.value = false;
   runMessage.value = `已添加「${item.label}」，请在右侧完成配置`;
   await nextTick();
   flowInstance.value?.updateNodeInternals?.([id]);
@@ -1061,8 +1061,8 @@ function onFlowInit(instance) {
     if (restoredViewport)
       instance.setViewport(restoredViewport, { duration: 260 });
     else if (window.innerWidth <= 760)
-      instance.setCenter(677, 265, { zoom: 0.68, duration: 260 });
-    else instance.fitView({ padding: 0.12, duration: 260 });
+      instance.setCenter(540, 265, { zoom: 0.5, duration: 260 });
+    else instance.fitView({ padding: 32, duration: 260 });
   }, 80);
 }
 async function saveWorkflow(options = {}) {
@@ -1157,23 +1157,10 @@ onBeforeUnmount(() => {
     @navigate="$emit('navigate', $event)"
     @logout="$emit('logout')"
   >
-    <ProjectContextBar
-      :project="project"
-      active="workflow"
-      @navigate="$emit('navigate', $event)"
-    />
     <div class="workflow-toolbar">
-      <button
-        class="button button-ghost"
-        @click="$emit('navigate', 'projects')"
-      >
-        <ChevronLeft :size="16" />返回项目空间
-      </button>
-      <div class="workflow-name">
-        <strong>{{ project?.name || "项目工作流" }}</strong><span
-          >项目工作流 · {{ autoSaveState }}</span
-        >
-      </div>
+      <button class="button button-ghost" :aria-expanded="libraryOpen" @click="libraryOpen = !libraryOpen; selectedNodeId=null"><Plus :size="17"/>节点库</button>
+      <button class="button button-ghost" @click="templatesOpen=true"><FolderOpen :size="16"/>模板</button>
+      <div class="workflow-name"><strong>{{ nodes.length }} 个节点 · {{ edges.length }} 条连接</strong><span>{{ autoSaveState }}</span></div>
       <div class="toolbar-actions">
         <button
           v-if="reportReady"
@@ -1184,8 +1171,8 @@ onBeforeUnmount(() => {
           <Download :size="16" />{{
             exporting ? "生成PDF..." : "导出评审报告"
           }}</button
-        ><button class="button button-ghost" @click="saveWorkflow()">
-          <Save :size="16" />立即保存</button
+        ><button class="button button-ghost" title="保存工作流" @click="saveWorkflow()">
+          <Save :size="16" />保存</button
         ><button
           v-if="trace.calls.length || trace.review"
           class="button button-ghost"
@@ -1204,15 +1191,15 @@ onBeforeUnmount(() => {
     </div>
     <div
       class="studio-layout"
-      :class="{ 'inspector-open': selectedNode, 'workflow-running': running }"
+      :class="{ 'inspector-open': selectedNode, 'workflow-running': running, 'with-library':libraryOpen }"
     >
-      <aside class="node-library">
+      <aside v-if="libraryOpen" class="node-library">
         <div class="library-heading">
           <div>
             <h3>节点库</h3>
-            <p>拖拽到画布，或点击添加</p>
+
           </div>
-          <Plus :size="18" />
+          <button class="icon-button" aria-label="收起节点库" @click="libraryOpen=false"><X :size="16"/></button>
         </div>
         <label class="node-search"
           ><FileSearch :size="15" /><input
@@ -1220,7 +1207,7 @@ onBeforeUnmount(() => {
             placeholder="搜索节点"
         /></label>
         <div class="node-group">
-          <p>基础节点</p>
+          <p>点击添加或拖入画布</p>
           <button
             v-for="item in filteredPalette"
             :key="item.label"
@@ -1241,17 +1228,12 @@ onBeforeUnmount(() => {
             没有匹配的节点
           </div>
         </div>
-        <div class="template-callout">
-          <Sparkles :size="17" /><strong>从模板开始</strong>
-          <p>使用经过验证的评审流程快速搭建。</p>
-          <button @click="templatesOpen = true">浏览模板</button>
-        </div>
       </aside>
       <Teleport to="body">
         <Transition name="tpl">
           <div v-if="templatesOpen" class="tpl-backdrop" @mousedown.self="templatesOpen = false">
             <div class="tpl-modal" role="dialog" aria-modal="true" aria-label="工作流模板">
-              <header><div><small>WORKFLOW TEMPLATES</small><h3>从模板开始</h3><p>应用后会替换当前画布，可用 Ctrl/⌘+Z 撤回。</p></div><button class="tpl-close" aria-label="关闭" @click="templatesOpen = false">×</button></header>
+              <header><div><small>工作流模板</small><h3>从模板开始</h3><p>应用后会替换当前画布，可用 Ctrl/⌘+Z 撤回。</p></div><button class="tpl-close" aria-label="关闭" @click="templatesOpen = false">×</button></header>
               <div class="tpl-grid">
                 <button v-for="template in workflowTemplates" :key="template.id" class="tpl-card" @click="applyTemplate(template)">
                   <div class="tpl-mini"><i v-for="node in template.build().nodes" :key="node.id" :class="node.data.type" :style="{ left: (node.position.x / 10) + 'px', top: (node.position.y / 5) + 'px' }"></i></div>
@@ -1286,7 +1268,7 @@ onBeforeUnmount(() => {
           v-model:nodes="nodes"
           v-model:edges="edges"
           :default-viewport="{ zoom: 0.82 }"
-          :fit-view-options="{ padding: 0.16 }"
+          :fit-view-options="{ padding: 32 }"
           :min-zoom="0.35"
           :max-zoom="1.8"
           :is-valid-connection="isValidConnection"
@@ -1347,7 +1329,7 @@ onBeforeUnmount(() => {
               ]"
             >
               <Handle type="target" :position="Position.Left" />
-              <div class="premium-node-top">
+              <div class="premium-node-top"><b class="node-index">{{ String(id).padStart(2, "0") }}</b>
                 <span class="premium-node-icon"
                   ><Upload v-if="data.type === 'input'" :size="16" /><Database
                     v-else-if="data.type === 'knowledge'"
@@ -1413,11 +1395,12 @@ onBeforeUnmount(() => {
               <div>
                 <h3>{{ selectedNode.data.label }}</h3>
                 <p>
-                  {{ selectedNode.data.kind }} · NODE
+                  {{ selectedNode.data.kind }} · 节点
                   {{ selectedNode.id.padStart(2, "0") }}
                 </p>
               </div>
             </div>
+            <button class="icon-button" title="关闭设置" @click="selectedNodeId=null"><X :size="15"/></button>
             <button
               class="icon-button danger"
               title="删除节点"

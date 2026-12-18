@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import dns from 'node:dns/promises'
 import test from 'node:test'
 import { analyzeHtml, contrastRatio, summarizeAudit } from '../src/ai/page-audit.js'
 import { standardDocuments } from '../src/ai/standards.js'
@@ -56,7 +57,17 @@ test('实测报告文档覆盖六个维度，可进入知识库被引用', () =>
   assert.ok(standardDocuments.some((doc) => doc.content.includes('2.4.2 禁止诱导类按键')))
 })
 
-test('评审 Agent：先实测被测页面，实测报告与规范要点进入知识库', async () => {
+test('评审 Agent：先实测被测页面，实测报告与规范要点进入知识库', async (t) => {
+  // 保留域名没有公网解析记录。仅在该用例中提供文档示例地址，保持页面与模型服务本地运行。
+  const lookup = dns.lookup
+  t.mock.method(dns, 'lookup', async (host, options) => host === 'agelens-test.example'
+    ? [{ address: '192.0.2.10', family: 4 }]
+    : lookup(host, options))
+  const originalOrigins = process.env.WEB_ORIGINS
+  t.after(() => {
+    if (originalOrigins === undefined) delete process.env.WEB_ORIGINS
+    else process.env.WEB_ORIGINS = originalOrigins
+  })
   const { runReviewAgent } = await import('../src/ai/agent.js')
   const site = http.createServer((_req, res) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(badPage) })
   await new Promise((r) => site.listen(0, '127.0.0.1', r))

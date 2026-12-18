@@ -56,8 +56,8 @@ onMounted(loadMembership)
     <template v-else-if="membership">
       <section class="account-membership-hero">
         <div class="account-member-avatar">{{ user?.name?.slice(0, 1) }}</div>
-        <div class="account-member-copy"><span>当前账号</span><h1>{{ user?.name }}</h1><p>{{ user?.email }}</p></div>
-        <div class="account-member-id"><span>用户ID</span><code>{{ membership.user.id }}</code></div>
+        <div class="account-member-copy"><span>登录账号</span><h1>{{ user?.name }}</h1><p>{{ user?.email }}</p></div>
+        <div class="account-member-id"><span>账号编号</span><code>{{ membership.user.id }}</code></div>
         <div class="account-current-plan" :class="currentPlan.tone"><Crown :size="21" /><div><span>当前套餐</span><strong>{{ currentPlan.name }}</strong><small>{{ currentPlan.note }}</small></div></div>
       </section>
 
@@ -69,7 +69,7 @@ onMounted(loadMembership)
       </section>
 
       <section class="account-usage-section">
-        <div class="account-section-heading"><div><h2>用量概览</h2><p>所有AI评审、项目助手对话与工作流运行统一计入账户用量。</p></div><button class="icon-button" title="刷新用量" @click="loadMembership"><RefreshCw :size="16" /></button></div>
+        <div class="account-section-heading"><div><h2>用量概览</h2><p>AI 评审、项目助手对话与工作流运行共享账户额度。</p></div><button class="icon-button" title="刷新用量" @click="loadMembership"><RefreshCw :size="16" /></button></div>
         <div class="account-usage-grid">
           <article v-for="row in usageRows" :key="row.key" class="account-usage-card">
             <header><span><component :is="row.icon" :size="18" /></span><div><strong>{{ row.label }}</strong><small>{{ row.note }}</small></div><b class="usage-ring" :class="{ hot: percent(row.key) >= 80 }" :style="{ '--p': percent(row.key) }"><em>{{ percent(row.key) }}%</em></b></header>
@@ -80,7 +80,7 @@ onMounted(loadMembership)
         </div>
       </section>
 
-      <section class="account-usage-note"><ShieldCheck :size="18" /><div><strong>用量按滚动窗口统计</strong><p>达到任一窗口上限后，新的AI任务会暂停；窗口释放或升级套餐后可继续使用。</p></div></section>
+      <section class="account-usage-note"><ShieldCheck :size="18" /><div><strong>用量按滚动窗口统计</strong><p>达到任一窗口上限后，系统会暂停新的 AI 任务。额度恢复或升级套餐后可继续使用。</p></div></section>
     </template>
   </main>
 </template>

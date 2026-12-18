@@ -79,7 +79,7 @@ const consoleMeta = computed(() => ({
   api: { active: 'api', title: 'API 开放接口', subtitle: '通过 REST 与 SSE 接口把评审能力集成到你的系统。' },
 }[page.value]))
 
-function openAuth(mode = 'login') { authMode.value = mode; postAuthPage.value = page.value === 'pricing' ? 'pricing' : 'tools'; authOpen.value = true }
+function openAuth(mode = 'login', target = 'tools') { authMode.value = mode; postAuthPage.value = page.value === 'pricing' ? 'pricing' : target; authOpen.value = true }
 async function authenticated(data) {
   token.value = data.token; user.value = data.user
   localStorage.setItem('projectlens_token', data.token)
@@ -89,7 +89,8 @@ async function authenticated(data) {
     activeProject.value = getActiveWorkspace(data.user) || projects[0] || null
     if (activeProject.value) setActiveWorkspace(data.user, activeProject.value)
   } catch { activeProject.value = getActiveWorkspace(data.user) }
-  authOpen.value = false; page.value = requestedAdmin && data.user.role === 'admin' ? 'admin' : postAuthPage.value
+  authOpen.value = false
+  navigate(requestedAdmin && data.user.role === 'admin' ? 'admin' : postAuthPage.value)
 }
 async function adminAuthenticated(data) {
   await authenticated(data)
@@ -112,7 +113,7 @@ function navigate(target) {
   } else if (target === 'projects') requestedProjectTool.value = null
   page.value = target
   history.replaceState({}, '', target === 'admin' ? '/admin' : target === 'portal' ? '/' : `/#${target}`)
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: 'auto' })
 }
 function logout() {
   const stayOnMembership = page.value === 'pricing'
@@ -131,7 +132,7 @@ function syncSession() {
 function syncVisibleSession() { if (document.visibilityState === 'visible') syncSession() }
 function syncActiveProject(event) { activeProject.value = event?.detail || (user.value ? getActiveWorkspace(user.value) : null) }
 function syncBackToTop() { showBackToTop.value = window.scrollY > 520 }
-function backToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }) }
+function backToTop() { window.scrollTo({ top: 0, behavior: 'auto' }) }
 function setupRevealAnimations() {
   revealObserver?.disconnect()
   revealObserver = new IntersectionObserver((entries) => {
@@ -140,8 +141,8 @@ function setupRevealAnimations() {
       entry.target.classList.add('is-revealed')
       revealObserver?.unobserve(entry.target)
     })
-  }, { threshold: 0.08, rootMargin: '0px 0px -36px' })
-  document.querySelectorAll('.portal-nav, .portal-hero > *, .portal main > section, .console-header, .console-content-page > *, .pricing-main > *, .admin-login-page > *, .admin-console > *').forEach((element, index) => {
+  }, { threshold: 0, rootMargin: '0px 0px -36px' })
+  document.querySelectorAll('.lens-home main > section:not(.story), .membership-page > *, .admin-login-page > *, .admin-console > *').forEach((element, index) => {
     element.classList.add('reveal-on-scroll')
     element.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 55}ms`)
     revealObserver.observe(element)

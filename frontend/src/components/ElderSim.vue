@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { AlertTriangle, CheckCircle2, FolderPlus, HelpCircle, ImagePlus, LoaderCircle, Play, RotateCcw, ShieldCheck, Volume2, VolumeX, Wrench, X } from 'lucide-vue-next'
 import { api } from '../api'
+import ElderPortrait from './ElderPortrait.vue'
 import AppShell from './AppShell.vue'
 import ProjectContextBar from './ProjectContextBar.vue'
 import { toast } from '../lib/toast'
@@ -115,11 +116,11 @@ onBeforeUnmount(() => { clearInterval(revealTimer); window.speechSynthesis?.canc
 
     <main v-else class="elder-sim">
       <section class="elder-setup">
-        <div class="elder-head"><p class="kicker">ELDER WALKTHROUGH</p><h2>请一位“长者”来试用你的页面</h2><p>AI 会代入所选人物，基于页面实测数据、页面文字与截图，一步步完成任务，并说出在哪里看不清、点不准、看不懂或担心被骗。</p></div>
+        <div class="elder-head"><h2>选择一位长者</h2><p>由 AI 模拟以下人物试用网站，观察操作过程中的困难。</p></div>
 
         <div class="elder-personas" role="radiogroup" aria-label="选择长者画像">
           <button v-for="item in personas" :key="item.id" type="button" role="radio" :aria-checked="personaId === item.id" class="elder-persona" :class="{ active: personaId === item.id }" @click="personaId = item.id">
-            <span class="elder-avatar">{{ item.name.slice(0, 1) }}</span>
+            <ElderPortrait class="elder-avatar" :id="item.id"/>
             <div><strong>{{ item.name }} · {{ item.age }}岁</strong><em>{{ item.tag }}</em><small>{{ item.trait }}</small></div>
           </button>
         </div>
@@ -143,10 +144,10 @@ onBeforeUnmount(() => { clearInterval(revealTimer); window.speechSynthesis?.canc
 
       <section class="elder-result" aria-live="polite">
         <div v-if="running" class="elder-running"><LoaderCircle class="spin" :size="26" /><strong>{{ persona.name }}正在打开页面…</strong><small>正在实测页面、读取页面文字，并让 AI 代入人物进行操作</small></div>
-        <div v-else-if="!result" class="elder-placeholder"><span class="elder-avatar big">{{ persona.name.slice(0, 1) }}</span><strong>{{ persona.name }}，{{ persona.age }}岁</strong><p>{{ persona.trait }}</p></div>
+        <div v-else-if="!result" class="elder-placeholder"><ElderPortrait :key="persona.id" class="elder-avatar big" :id="persona.id"/><strong>{{ persona.name }}，{{ persona.age }}岁</strong><p>“{{ persona.trait }}”</p><div class="elder-target"><small>本次任务</small><b>{{ task || '请填写任务' }}</b></div></div>
         <template v-else>
           <header class="elder-result-head">
-            <span class="elder-avatar">{{ result.persona.name.slice(0, 1) }}</span>
+            <ElderPortrait class="elder-avatar" :id="result.persona.id"/>
             <div><small>{{ result.persona.name }} · {{ result.persona.age }}岁 · 任务：{{ result.task }}</small><strong :class="result.outcome">{{ outcomeText }} · 完成度 {{ result.taskCompletion }}%</strong></div>
             <button class="icon-button" :title="speaking ? '停止朗读' : '朗读长者的心里话'" @click="toggleSpeak"><VolumeX v-if="speaking" :size="18" /><Volume2 v-else :size="18" /></button>
           </header>

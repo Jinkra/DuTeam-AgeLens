@@ -27,7 +27,7 @@ import { streamPost } from "../lib/sse";
 import { toast } from "../lib/toast";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
-import ProjectContextBar from "./ProjectContextBar.vue";
+
 
 const props = defineProps({ user: Object, project: Object });
 defineEmits(["navigate"]);
@@ -59,7 +59,7 @@ const mode = ref("项目问答");
 const effort = ref("快速响应");
 const providerId = ref("deepseek");
 const menu = ref("");
-const contextOpen = ref(true);
+const contextOpen = ref(window.innerWidth > 1100);
 const sourceList = computed(() => [
   { icon: FileText, title: "项目简介", detail: "名称、方向、状态和描述", ok: true },
   { icon: Paperclip, title: "项目材料", detail: projectContext.value.materials.length ? `${projectContext.value.materials.length} 个文件已索引` : "暂未上传材料", ok: projectContext.value.materials.length > 0 },
@@ -81,6 +81,7 @@ let recognition = null;
 let elapsedTimer = null;
 
 const quickPrompts = [
+  { icon: MessageSquareText, text: "如何让长者更容易找到办事入口？" },
   { icon: FileText, text: "总结最近一次工作流分析报告" },
   { icon: Lightbulb, text: "找出当前项目最需要改进的三点" },
   { icon: MessageSquareText, text: "按规范逐条给出整改方案" },
@@ -333,7 +334,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="project-tool-view project-assistant-page dx-page">
-    <ProjectContextBar :project="project" active="assistant" @navigate="$emit('navigate', $event)" />
+
     <div class="dx-shell" :class="{ 'no-context': !contextOpen }">
       <main class="dx-main">
         <header class="dx-topbar">
@@ -353,9 +354,9 @@ onBeforeUnmount(() => {
         <div ref="chatBody" class="dx-scroll">
           <div class="dx-column">
             <section v-if="messages.length === 1" class="dx-hero">
-              <span class="dx-hero-mark"><Sparkles :size="20" /></span>
-              <h1>今天想推进「{{ project?.name || "当前项目" }}」的哪一步？</h1>
-              <p>Duts 会先在适老化规范与页面实测知识库中混合检索，再基于命中的原文片段回答，每个结论都带 <code>[C#]</code> 引用。</p>
+              <img src="/brand/lens.svg" class="dx-hero-mark" alt=""/>
+              <h1>想了解哪项适老化问题？</h1>
+              <p>结合「{{ project?.name || "当前项目" }}」的页面实测结果和适老化规范，为你解释问题、查找依据。</p>
               <div class="dx-prompts">
                 <button v-for="prompt in quickPrompts" :key="prompt.text" @click="sendMessage(prompt.text)">
                   <component :is="prompt.icon" :size="15" /><span>{{ prompt.text }}</span><ArrowUp :size="13" class="dx-go" />
@@ -441,7 +442,7 @@ onBeforeUnmount(() => {
         </footer>
       </main>
 
-      <aside v-if="contextOpen" class="dx-context">
+      <aside v-if="contextOpen" class="dx-context"><button class="dx-ghost dx-close" @click="contextOpen=false">关闭上下文</button>
         <header><h3>上下文</h3><span>{{ contextCount }} 项</span></header>
         <section class="dx-ctx-project">
           <small>知识库</small>

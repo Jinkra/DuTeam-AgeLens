@@ -36,14 +36,14 @@ async function copy() {
   <main class="plugin">
     <section class="plugin-hero">
       <div>
-        <p class="kicker">AGE-FRIENDLY PLUGIN</p>
-        <h2>一行代码，让任何网站拥有“关怀模式”</h2>
-        <p>适老化改造往往要排期重做页面。AgeLens 适老化插件可以先“兜底”：把下面这行代码放进网页的 &lt;body&gt; 末尾，页面右下角就会出现关怀模式按钮，老人自己就能把字放大、听网页朗读、关掉浮窗。</p>
+        <Accessibility :size="38"/>
+        <h2>为网站接入关怀模式</h2>
+        <p>将代码放在网页的 &lt;body&gt; 末尾，长者就可以通过右下角的关怀模式放大文字、听取朗读或关闭浮窗。</p>
         <div class="plugin-code"><code>{{ snippet }}</code><button class="button button-primary" @click="copy"><ClipboardCopy :size="16" />复制代码</button></div>
-        <small>插件约 6KB，不依赖任何框架，不收集任何数据。插件只是兜底，页面本身的适老化整改请使用“一键整改”。</small>
+        <small>插件约 6KB，不依赖任何框架，不收集任何数据。如需修改页面源文件，请使用“一键整改”。</small>
       </div>
       <div class="plugin-demo">
-        <header><span><Accessibility :size="16" />现场试用：点右下角的“关怀模式”</span><button class="button button-ghost" @click="demoKey++">重置演示</button></header>
+        <header><span><Accessibility :size="16" />试用关怀模式</span><button class="button button-ghost" @click="demoKey++">重置演示</button></header>
         <iframe :key="demoKey" :srcdoc="demoPage" sandbox="allow-scripts" title="插件演示页面"></iframe>
       </div>
     </section>
