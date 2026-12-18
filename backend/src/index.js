@@ -7,11 +7,12 @@ import { requireAuth, signToken } from './auth.js'
 import { chatWithProject, hasMaterialContent, mergeStoredProject } from './assistant.js'
 import { fetchProviderModels, getAiProvider, getAiProviders, publicProvider, saveAiProvider, testProvider } from './ai-config.js'
 import { createReview } from './review.js'
-import { analyzeDefenseAnswer } from './defense.js'
 import { elderPersonas, simulateElder } from './elder.js'
 import { carePluginSource } from './care-plugin.js'
-import { fetchPageWithCss } from './ai/page-audit.js'
-import { previewHtml, remediatePage } from './ai/remediate.js'
+import { previewHtml, remediatePage, scoreIssues } from './ai/remediate.js'
+import { auditSite, MAX_SITE_PAGES } from './ai/site-audit.js'
+import { buildChecklist } from './ai/checklist.js'
+import { auditPage, fetchPageWithCss } from './ai/page-audit.js'
 import { chat, extractJson } from './ai/llm.js'
 import { redact } from './ai/guard.js'
 import { readIntegration, readStore, updateStore } from './store.js'
@@ -352,37 +353,6 @@ app.post('/api/assistant/stream', requireAuth, async (req, res) => {
   }
 })
 
-app.post('/api/projects/:id/defense/analyze', requireAuth, async (req, res) => {
-  const data = await readStore()
-  const project = data.projects.find((item) => item.id === req.params.id && item.userId === req.user.sub)
-  if (!project) return res.status(404).json({ message: '没有找到该项目。' })
-  const question = String(req.body.question || '').trim()
-  const answer = String(req.body.answer || '').trim()
-  if (!question || !answer) return res.status(400).json({ message: '问题和回答不能为空。' })
-  const provider = await getAiProvider(req.body.providerId || 'deepseek')
-  if (!provider.configured) return res.status(503).json({ message: `暂未开放${provider.label}，请联系管理员完成模型配置。` })
-  const consumed = await consumeUsage(req.user.sub, 2)
-  if (consumed.error) return res.status(consumed.status).json({ message: consumed.error, usage: consumed.usage })
-  try {
-    const analysis = await analyzeDefenseAnswer({
-      project: {
-        name: project.name,
-        category: project.category,
-        description: project.description,
-        material: project.material,
-        workflowReport: req.body.workflowReport || null,
-      },
-      question,
-      answer,
-      provider,
-    })
-    res.json({ ...analysis, usage: consumed.usage })
-  } catch (error) {
-    console.error(error)
-    res.status(502).json({ message: `回答分析失败：${error.message}` })
-  }
-})
-
 // 长者模拟走查：AI 代入老年用户画像，在被测页面上完成任务并说出卡点
 app.get('/api/elder/personas', (_req, res) => res.json(elderPersonas))
 
@@ -402,11 +372,57 @@ app.post('/api/projects/:id/elder-sim', requireAuth, async (req, res) => {
       images: sanitizeImages(req.body.images),
       provider,
     })
+    await updateStore((store) => {
+      const item = store.projects.find((entry) => entry.id === project.id)
+      if (item) item.elderSims = [{ at: new Date().toISOString(), persona: result.persona, task: result.task, outcome: result.outcome, taskCompletion: result.taskCompletion, summary: result.summary, steps: result.steps, topFixes: result.topFixes }, ...(item.elderSims || [])].slice(0, 5)
+    }).catch(() => {})
     res.json({ ...result, usage: consumed.usage })
   } catch (error) {
     console.error(error)
     res.status(502).json({ message: `长者模拟失败：${error.message}` })
   }
+})
+
+// 多页面巡检：批量实测同站多个页面，找出共性问题（不消耗模型用量）
+app.post('/api/projects/:id/site-audit', requireAuth, async (req, res) => {
+  const data = await readStore()
+  const project = data.projects.find((item) => item.id === req.params.id && item.userId === req.user.sub)
+  if (!project) return res.status(404).json({ message: '没有找到该项目。' })
+  const pages = req.body.pages !== undefined ? cleanPages(req.body.pages) : (project.pages || [])
+  const list = pages.length ? pages : project.targetUrl ? [{ name: '首页', url: project.targetUrl }] : []
+  if (!list.length) return res.status(400).json({ message: '请至少填写一个页面地址。' })
+  const result = await auditSite(list)
+  await updateStore((store) => {
+    const item = store.projects.find((entry) => entry.id === project.id)
+    if (!item) return
+    item.pages = list
+    const { pages: detail, ...summary } = result
+    item.siteAudits = [{ ...summary, worst: summary.worst && { name: summary.worst.name, total: summary.worst.total }, pages: detail.map((page) => ({ name: page.name, url: page.url, ok: page.ok, total: page.total, issues: page.issues?.length || 0, error: page.error })) }, ...(item.siteAudits || [])].slice(0, 10)
+  }).catch(() => {})
+  res.json(result)
+})
+
+// 评测报告数据：实测清单 + 最近评审 + 整改记录 + 多页巡检 + 长者走查（实测不消耗模型用量）
+app.get('/api/projects/:id/report-data', requireAuth, async (req, res) => {
+  const data = await readStore()
+  const project = data.projects.find((item) => item.id === req.params.id && item.userId === req.user.sub)
+  if (!project) return res.status(404).json({ message: '没有找到该项目。' })
+  let audit = null
+  if (project.targetUrl) {
+    try {
+      const result = await auditPage(project.targetUrl)
+      audit = { url: result.url, responseMs: result.responseMs, score: scoreIssues(result.issues), checklist: buildChecklist(result.metrics), issues: result.issues }
+    } catch (error) { audit = { error: error.message } }
+  }
+  res.json({
+    project: { name: project.name, category: project.category, description: project.description, targetUrl: project.targetUrl || '' },
+    generatedAt: new Date().toISOString(),
+    audit,
+    review: project.review || null,
+    remediations: (project.remediations || []).slice(0, 5),
+    siteAudit: (project.siteAudits || [])[0] || null,
+    elderSim: (project.elderSims || [])[0] || null,
+  })
 })
 
 /** 公网访问时插件的绝对地址（预览 iframe 与嵌入代码都要用） */
@@ -454,7 +470,7 @@ app.post('/api/projects/:id/remediate', requireAuth, async (req, res) => {
       if (!consumed.error) { usage = consumed.usage; advice = await manualAdvice(provider, result.manual, fetched.page.html.replace(/<[^>]+>/g, ' ')) }
     }
   }
-  const summary = { at: new Date().toISOString(), url: fetched.base, before: result.before.total, after: result.after.total, fixes: result.fixes.length, manual: result.manual.length }
+  const summary = { at: new Date().toISOString(), url: fetched.base, before: result.before.total, after: result.after.total, fixes: result.fixes.length, manual: result.manual.length, dimensions: result.after.dimensions.map((dim, i) => ({ key: dim.key, label: dim.label, before: result.before.dimensions[i].score, after: dim.score })) }
   await updateStore((store) => {
     const item = store.projects.find((entry) => entry.id === project.id)
     if (item) item.remediations = [summary, ...(item.remediations || [])].slice(0, 20)
@@ -589,6 +605,9 @@ app.get('/api/projects', requireAuth, async (req, res) => {
   res.json(data.projects.filter((project) => project.userId === req.user.sub).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
 })
 
+/** 多页巡检的页面清单：最多 8 个合法 http(s) 地址 */
+const cleanPages = (pages) => (Array.isArray(pages) ? pages : []).map((page, index) => ({ name: String(page?.name || `页面${index + 1}`).trim().slice(0, 20), url: cleanUrl(page?.url) })).filter((page) => page.url).slice(0, MAX_SITE_PAGES)
+
 /** 被测页面地址：只接受 http(s)，其余置空 */
 const cleanUrl = (value) => { try { const url = new URL(String(value || '').trim()); return ['http:', 'https:'].includes(url.protocol) ? url.href : '' } catch { return '' } }
 
@@ -618,6 +637,7 @@ app.put('/api/projects/:id', requireAuth, async (req, res) => {
     if (category !== undefined) item.category = category
     if (material !== undefined) item.material = material?.trim() || ''
     if (targetUrl !== undefined) item.targetUrl = cleanUrl(targetUrl)
+    if (req.body.pages !== undefined) item.pages = cleanPages(req.body.pages)
     if (status !== undefined) item.status = status
     if (lastOpenedAt !== undefined) item.lastOpenedAt = lastOpenedAt
     if (workspaceState !== undefined && workspaceState && typeof workspaceState === 'object') item.workspaceState = { ...(item.workspaceState || {}), ...workspaceState }

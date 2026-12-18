@@ -52,7 +52,8 @@ test('实测报告文档覆盖六个维度，可进入知识库被引用', () =>
   const doc = summarizeAudit(audit)
   for (const dim of rubric) assert.ok(doc.includes(`## ${dim.label}`))
   assert.match(doc, /禁止用户缩放/)
-  assert.equal(standardDocuments.length, 6)
+  assert.equal(standardDocuments.length, 8)
+  assert.ok(standardDocuments.some((doc) => doc.content.includes('2.4.2 禁止诱导类按键')))
 })
 
 test('评审 Agent：先实测被测页面，实测报告与规范要点进入知识库', async () => {
@@ -110,4 +111,29 @@ test('适老化插件脚本语法正确，可被任意页面引入', async () =>
   assert.doesNotThrow(() => new Function(carePluginSource))
   assert.match(carePluginSource, /关怀模式/)
   assert.match(carePluginSource, /attachShadow/)
+})
+
+test('多页巡检：汇总全站得分并找出跨页面的共性问题', async () => {
+  const { auditSite, issueKind } = await import('../src/ai/site-audit.js')
+  const fake = async (url) => ({ url, responseMs: 5, ...analyzeHtml(url.includes('good') ? goodPage : badPage, [], { url }) })
+  const result = await auditSite([{ name: '首页', url: 'http://a.test/' }, { name: '缴费', url: 'http://a.test/pay' }, { name: '帮助', url: 'https://a.test/good' }], fake)
+  assert.equal(result.checked, 3)
+  assert.equal(result.worst.name, '首页')
+  assert.ok(result.common.some((item) => /缩放/.test(item.kind) && item.pages.length === 2))
+  assert.ok(result.total > 0 && result.total < 100)
+  assert.equal(issueKind('实测：12 处字号小于 14px（最小 11px），例如 .tip 11px。'), issueKind('实测：3 处字号小于 14px（最小 12px），例如 .a 12px。'))
+  const failed = await auditSite([{ name: 'x', url: 'http://bad/' }], async () => { throw new Error('无法访问') })
+  assert.equal(failed.failed, 1)
+})
+
+test('评测清单：20 项检测逐条给出结果，机器无法判定的标为需人工确认', async () => {
+  const { buildChecklist } = await import('../src/ai/checklist.js')
+  const bad = buildChecklist(analyzeHtml(badPage, [], { url: 'http://example.com' }).metrics)
+  assert.equal(bad.items.length, 20)
+  assert.equal(bad.summary.pass + bad.summary.fail + bad.summary.manual, 20)
+  assert.equal(bad.items.find((i) => i.name === '允许用户缩放').result, '不通过')
+  assert.equal(bad.items.find((i) => i.name === '弹窗与浮层').result, '需人工确认')
+  const good = buildChecklist(analyzeHtml(goodPage, [], { url: 'https://example.com' }).metrics)
+  assert.ok(good.summary.pass >= 18, JSON.stringify(good.items.filter((i) => i.result !== '通过')))
+  assert.ok(good.items.filter((i) => i.result === '通过').every((i) => !i.fix))
 })
