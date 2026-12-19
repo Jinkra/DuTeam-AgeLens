@@ -68,15 +68,7 @@
   .toggle button {padding:0 26px;border-radius:25px}
   .toggle button[aria-pressed=true] {background:var(--navy);color:white}
   .model {background:#e9f3ff radial-gradient(#bcd4ed 1px,transparent 1px) center/18px 18px;padding:46px 5% 32px;border-radius:28px}
-  .paper {max-width:370px;margin:auto;background:white;border-radius:18px;padding:26px;box-shadow:0 18px 34px #183b6817;display:grid;gap:12px;font-size:13px;height:275px;align-content:start}
-  .paper,.paper div {transition:.4s}
-  .paper b,.measure,.measure span {display:flex;align-items:center;gap:8px}
-  .paper b {font-size:16px;border-bottom:1px solid #dae5f0;padding-bottom:16px;color:var(--sea)}
-  .paper span {color:#919eaf}
-  .paper div {display:grid;place-items:center;border-radius:10px;background:#82b7ed;color:white;height:30px;margin-top:12px}
-  .fixed .paper {font-size:20px}
-  .fixed .paper span {color:var(--navy)}
-  .fixed .paper div {height:52px;background:var(--sea)}
+  .measure,.measure span {display:flex;align-items:center;gap:8px}
   .measure {justify-content:center;flex-wrap:wrap;margin-top:24px;gap:8px 20px;font-size:14px;font-weight:600}
   .measure span {gap:4px}
   .measure svg {width:16px;color:var(--sea)}
@@ -158,7 +150,6 @@
     .pathways small {font-size:12px}
     .demo,.grounds {grid-template-columns:1fr;gap:28px}
     .model {padding:24px 4%}
-    .paper {padding:20px}
     .measure {font-size:12px;gap:6px}
     .catalog>div:first-child {gap:8px}
     .catalog>div:first-child button {font-size:14px;min-height:58px;gap:6px;padding:0 8px}
@@ -174,4 +165,105 @@ html.care-mode .lens-home p {color:#142b45}
   html.care-mode .lens-home :is(button,p,small) {font-size:17px}
   html.care-mode .lens-home .top-actions {gap:7px}
   html.care-mode .lens-home .care svg {display:none}
+}
+
+.lens-home .scene-picker {display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 13px}
+.lens-home .scene-picker button {border:1px solid #cfdeee;border-radius:40px;padding:0 13px;min-height:39px;background:#fff;font-size:14px}
+.lens-home .scene-picker button[aria-pressed=true] {background:var(--navy);border-color:var(--navy);color:#fff}
+.lens-home .narrative-case {animation:lens-rise .35s ease}
+.lens-home .narrative-case h2 {margin:13px 0 16px}
+.lens-home #report {scroll-margin-top:82px}
+.lens-home .studio-shot {display:block;position:relative;width:100%;padding:0;border:1px solid #d5e2f0;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 18px 42px #173d6720;min-height:0}
+.lens-home .studio-shot img {display:block;width:100%;height:auto;aspect-ratio:1.72;object-fit:cover;object-position:top}
+.lens-home .studio-shot>svg {position:absolute;right:16px;bottom:16px;background:#fff;color:var(--sea);padding:9px;width:40px;height:40px;border-radius:50%;box-shadow:0 4px 15px #15395326}
+.lens-home .studio-shot:hover {transform:translateY(-4px);box-shadow:0 22px 48px #173d6730}
+.lens-home .feature-text h3 {margin-top:24px}
+.lens-home .faq {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:8%;padding-block:clamp(62px,7vw,110px)}
+.lens-home .faq details {border-top:1px solid #d8e3ee;padding:18px 0}
+.lens-home .faq summary {display:flex;padding-right:6px;justify-content:space-between;gap:16px;cursor:pointer;font-size:18px;font-weight:650;list-style:none}
+.lens-home .faq summary::-webkit-details-marker {display:none}
+.lens-home .faq summary svg {transition:.2s;flex:none}
+.lens-home .faq details[open] summary {color:var(--sea)}
+.lens-home .faq details[open] summary svg {transform:rotate(45deg)}
+.lens-home .faq details p {margin:12px 30px 9px 0;font-size:15px}
+.lens-home .faq details button {color:var(--sea);font-size:14px}
+.lens-home .final-invite {padding-bottom:100px}
+.lens-home .preview-dialog {width:min(1100px,92vw);border:0;border-radius:18px;background:#edf4fc;padding:18px;box-shadow:0 30px 90px #09233a66}
+.lens-home .preview-dialog::backdrop {background:#07223bbb;backdrop-filter:blur(4px)}
+.lens-home .preview-dialog>div:first-child {display:flex;align-items:center;justify-content:space-between;padding:0 4px 13px;color:var(--navy)}
+.lens-home .preview-dialog>div:first-child button {width:40px}
+.lens-home .zoom-area {overflow:auto;background:#fff;border-radius:10px}
+.lens-home .zoom-area img {display:block;width:100%;height:auto}
+@media(max-width:990px){.lens-home .faq {grid-template-columns:minmax(0,1fr);gap:18px}.lens-home #report {scroll-margin-top:68px}}
+@media(max-width:760px){.lens-home .scene-picker {gap:6px}.lens-home .scene-picker button {font-size:12px;padding:0 9px}.lens-home .faq {padding-block:58px}.lens-home .final-invite {padding-bottom:65px}}
+
+.lens-home #basis {padding-bottom:0}
+.lens-home .grounds {margin-bottom:0}
+.lens-home .preview-dialog .zoom-area {max-height:72dvh;overscroll-behavior:contain}
+.lens-home .preview-dialog .zoom-area.enlarged img {width:1440px;max-width:none}
+.lens-home .preview-dialog>div:first-child button.zoom-toggle {margin-left:auto;width:auto;padding-inline:12px;color:var(--sea)}
+.lens-home .faq summary:focus-visible {outline:3px solid var(--sea);outline-offset:5px}
+.lens-home .faq details {min-width:0;overflow-wrap:anywhere}
+.lens-home .faq details[open] p {animation:lens-rise .32s ease}
+html:has(.preview-dialog[open]) {overflow:hidden}
+@media(max-width:760px) {
+  .lens-home .preview-dialog {padding:10px;width:96vw}
+  .lens-home .preview-dialog>div:first-child {flex-wrap:wrap;font-size:14px}
+  .lens-home .preview-dialog .zoom-area.enlarged img {width:1080px}
+  .lens-home .scene-picker button {min-height:44px;font-size:14px}
+  .lens-home .scene-picker button svg {display:none}
+}
+@media(min-width:991px) and (max-width:1240px) {
+  .lens-home nav {gap:14px}
+  .lens-home .top-line {font-size:14px}
+  .lens-home .top-actions .solid {padding-inline:14px}
+}
+
+/* 仅在允许动效时播放，页面进入视口后再展示分组内容。 */
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.care-mode) .lens-home {
+    .story-intro,.story-actions,.switches {animation:lens-rise .58s var(--ease) both}
+    .story-actions {animation-delay:.18s}
+    .switches {animation-delay:.28s}
+    .pathways button,.is-revealed .grounds article,.is-revealed .studio>div:first-child button,.is-revealed.faq details {
+      animation:lens-arrive .52s var(--ease) backwards;
+      animation-delay:calc(var(--order,0) * 65ms + .12s)
+    }
+    .pathways button {animation-delay:calc(var(--order,0) * 65ms + .32s)}
+    .is-revealed .label:before {animation:lens-underline .66s .2s var(--ease) backwards;transform-origin:left}
+    .solid svg,.closing svg,.pathways b svg,.faq button svg,.report-intro button svg {transition:transform .28s var(--ease)}
+    :is(.solid,.closing button,.faq button,.report-intro button):hover svg {transform:translateX(4px)}
+    .pathways button:hover b svg {transform:translate(3px,-3px)}
+    .studio-shot img {transition:transform .7s var(--ease)}
+    .studio-shot:hover img {transform:scale(1.035)}
+    .preview-dialog[open] {animation:lens-open .34s var(--ease)}
+    .preview-dialog[open]::backdrop {animation:lens-dim .35s ease}
+    .studio>div:first-child button:hover {transform:translateY(-2px)}
+    .studio>div:first-child button[aria-pressed=true] svg:last-child {animation:lens-forward .45s var(--ease)}
+    .grounds article {position:relative}
+    .grounds article:before {position:absolute;content:'';top:-1px;left:0;right:0;height:2px;background:var(--sea);transform-origin:left;transform:scaleX(0);transition:transform .5s var(--ease)}
+    .grounds article:hover:before {transform:scaleX(1)}
+    .grounds article svg {transition:transform .42s var(--ease)}
+    .grounds article:hover svg {transform:translateY(-5px) rotate(-6deg)}
+    .is-revealed .closing {animation:lens-open .6s .1s var(--ease) backwards}
+    .is-revealed .visit .date-stub,.is-revealed .bill>div,.is-revealed .pension li,.receipt svg {
+      animation:lens-arrive .38s var(--ease) backwards;
+      animation-delay:calc(var(--order,0) * 80ms)
+    }
+    :is(.pathways,.grounds,.studio>div,.faq>div,.bill,.pension ol)>:nth-child(2){--order:1}
+    :is(.pathways,.grounds,.studio>div,.faq>div,.bill,.pension ol)>:nth-child(3){--order:2}
+    :is(.pathways,.studio>div,.faq>div,.bill)>:nth-child(4){--order:3}
+    :is(.studio>div,.faq>div)>:nth-child(5){--order:4}
+    .studio>div>button:nth-child(6){--order:5}
+    .studio>div>button:nth-child(7){--order:6}
+    .studio>div>button:nth-child(8){--order:7}
+  }
+}
+@keyframes lens-arrive {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lens-underline {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes lens-open {from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:none}}
+@keyframes lens-dim {from{opacity:0}to{opacity:1}}
+@keyframes lens-forward {50%{transform:translateX(4px)}}
+@media(max-width:760px){
+  body:has(.lens-home .report-visible) .back-to-top-button {visibility:hidden}
 }

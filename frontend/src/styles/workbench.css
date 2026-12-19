@@ -16,10 +16,11 @@
 .bench svg {flex:none}
 .bench .bench-rail { position:sticky; top:0; height:100dvh; display:flex; flex-direction:column; background:#102b4f; color:#d9e6fa; overflow:hidden; padding:0 14px }
 .bench .bench-rail button { padding:0 14px; width:100%; min-height:42px; white-space:nowrap; font-weight:500; font-size:14px }
-.bench .bench-rail .bench-brand { padding:0 6px; height:78px; flex:none; gap:7px; color:#fff }
-.bench-brand img { width:34px; height:34px; padding:4px; border-radius:10px; background:#fff }
-.bench-brand strong { font:bold 20px Arial,sans-serif; letter-spacing:-.7px }
-.bench-brand span { font-size:12px; color:#d2e6ff }
+.bench .bench-rail .bench-brand { padding:0 4px; height:78px; flex:none; gap:8px; color:#fff }
+.bench-brand img { width:38px; height:38px; flex:none }
+.bench-wordmark { display:inline-flex; align-items:baseline; gap:7px; line-height:1 }
+.bench-wordmark strong { font:700 20px/1 Arial,sans-serif; letter-spacing:-.7px }
+.bench-wordmark span { font-size:15px; font-weight:600; color:#eef6ff; transform:translateY(-.1em) }
 .bench-rail nav { flex:auto; overflow:auto; scrollbar-width:thin }
 .bench-rail nav section { margin:6px 0 22px }
 .bench-rail h2 { color:#9bb5d7; font-weight:500;line-height:24px; font-size:12px; margin:0 14px 8px; white-space:nowrap }
@@ -50,6 +51,7 @@
 @keyframes bench-in { from {transform:translateY(6px);opacity:0} }
 @media(min-width:981px){
   .compact .bench-rail :is(strong,span,small,h2),.compact .bench-rail [aria-current]::after {display:none}
+  .bench.compact .bench-rail .bench-brand {justify-content:center;padding:0}
   .compact .bench-rail nav section+section {border-top:1px solid #ffffff25; padding-top:14px}
 }
 @media(max-width:980px){
@@ -57,6 +59,7 @@
   .bench .bench-rail { position:fixed; inset:0 auto 0 0; width:240px; z-index:110; visibility:hidden; transform:translateX(-100%); transition:transform .24s,visibility .24s }
   .bench.opened .bench-rail {visibility:visible;transform:none}
   .bench .bench-top .bench-menu,.bench .bench-rail .bench-close { display:flex }
+  .bench .bench-rail .bench-brand {width:fit-content;padding:0;gap:6px}
   .bench .bench-rail .bench-close {position:absolute;right:8px;top:18px;width:40px;padding:0;justify-content:center}
   .bench .bench-top .bench-collapse { display:none }
   .bench-shade {display:block;position:fixed;inset:0;border:0;background:#102c5070;z-index:109}

@@ -523,7 +523,7 @@ onBeforeUnmount(() => {
 .dx-turn { min-width: 0; }
 .dx-user { display: flex; justify-content: flex-end; }
 .dx-user-bubble { max-width: 82%; padding: 10px 14px; border: 1px solid #eceef3; border-radius: 14px 14px 4px 14px; background: #f6f7f9; }
-.dx-user-bubble p { margin: 0; color: #254b42; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+.dx-user-bubble p { margin: 0; color: inherit; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dx-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; color: #254b42; font-size: 13px; }
 .dx-avatar { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: #fff; background: #0f1115; }
 .dx-meta time { color: #9ca3af; font-size: 12px; }

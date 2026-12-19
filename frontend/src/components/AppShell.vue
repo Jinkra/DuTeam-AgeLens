@@ -118,7 +118,8 @@ onBeforeUnmount(() => {
     <button v-if="drawer" class="bench-shade" aria-label="关闭导航" @click="drawer=false"></button>
     <aside class="bench-rail" aria-label="工作台导航">
       <button class="bench-brand" title="返回门户" @click="go('portal')">
-        <img src="/brand/lens.svg" alt="" /><strong>AgeLens</strong><span>适老镜</span>
+        <img src="/brand/lens-dark.svg" alt="" />
+        <span class="bench-wordmark"><strong>AgeLens</strong><span>适老镜</span></span>
       </button>
       <button class="bench-close" aria-label="关闭导航" @click="drawer=false"><X :size="18"/></button>
       <nav>

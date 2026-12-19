@@ -143,7 +143,7 @@ onBeforeUnmount(() => window.removeEventListener('projectlens:projects-changed',
       </button>
       <button v-if="!projects.length" class="desk-new" @click="enter('projects')"><Plus :size="24"/>添加第一个被测网站</button>
     </section>
-    <details>
+    <details open>
       <summary>评审执行详情与 AI 用量</summary>
       <AiCapabilityPanel :project="activeProject" :user="user" @navigate="$emit('navigate',$event)"/>
     </details>
